@@ -1,16 +1,17 @@
-# Manual recovery only. Normal cache eviction and artifact retention are handled by GitHub.
+# Manual recovery only (AGENTS.md): deleting working caches every day costs
+# more compilation time than it saves. GitHub evicts unused caches itself.
 name: Cleanup Caches
 on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: true
 
 jobs:
   cleanup:
-    timeout-minutes: 5
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       actions: write
     steps:
@@ -32,24 +33,4 @@ jobs:
               gh api -X DELETE repos/${{ github.repository }}/actions/caches/$CACHE_ID
             done
             echo "Old caches deleted successfully."
-          fi
-
-      - name: Delete artifacts older than 2 days
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          CUTOFF_DATE=$(date -d "2 days ago" -Ins --utc | sed 's/+0000/Z/')
-          echo "Deleting artifacts older than: $CUTOFF_DATE"
-
-          ARTIFACT_IDS=$(gh api --paginate repos/${{ github.repository }}/actions/artifacts \
-            --jq ".artifacts[] | select(.created_at < \"$CUTOFF_DATE\") | .id" 2>/dev/null)
-
-          if [ -z "$ARTIFACT_IDS" ]; then
-            echo "No old artifacts found to delete."
-          else
-            echo "$ARTIFACT_IDS" | while read ARTIFACT_ID; do
-              echo "Deleting artifact: $ARTIFACT_ID"
-              gh api -X DELETE repos/${{ github.repository }}/actions/artifacts/$ARTIFACT_ID
-            done
-            echo "Old artifacts deleted successfully."
           fi

@@ -1,10 +1,16 @@
 name: "CodeQL Advanced"
 
+# Budget policy (AGENTS.md): ready PR, manual run, and the weekly scan only.
 on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ['**/*.md', 'docs/**', 'LICENSE*']
+    paths:
+      - "**.go"
+      - "go.mod"
+      - "go.sum"
+      - "frontend/**"
+      - ".github/workflows/**"
   workflow_dispatch:
   schedule:
     - cron: "18 2 * * 2"
@@ -15,12 +21,10 @@ concurrency:
 
 jobs:
   analyze:
+    if: ${{ !github.event.pull_request.draft }}
     timeout-minutes: 30
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
-    env:
-      CODEQL_ACTION_FILE_COVERAGE_ON_PRS: true
     permissions:
       security-events: write
       packages: read
@@ -40,7 +44,22 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        if: matrix.language == 'go'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend bundle
+        if: matrix.language == 'go'
+        run: |
+          npm ci
+          npm run build
+        working-directory: frontend
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
