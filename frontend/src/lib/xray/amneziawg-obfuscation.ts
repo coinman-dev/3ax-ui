@@ -119,10 +119,12 @@ export function generateAwgObfuscation(): AwgObfuscation {
     h3,
     h4,
     i1: `<r ${randInt(32, 256)}>`,
-    i2: '',
-    i3: '',
-    i4: '',
-    i5: '',
+    // First bytes of a QUIC Initial, a STUN binding request, a DTLS handshake and a timestamp;
+    // mirrors Go's generateSignaturePackets.
+    i2: `<b 0xc30000000108><r ${randInt(12, 28)}>`,
+    i3: `<b 0x000100002112a442><r ${randInt(12, 28)}>`,
+    i4: `<b 0x16feff00000000000000><r ${randInt(16, 48)}>`,
+    i5: `<t><r ${randInt(16, 64)}>`,
     headerProtectionKey: generateHeaderProtectionKey(),
     contentPaddingAddition: `${cpLo}-${cpLo + randInt(8, 40)}`,
     rekeyAfterTime: `${rekeyLo}-${rekeyHi}`,

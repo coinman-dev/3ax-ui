@@ -82,9 +82,9 @@ func GenerateObfuscation31() Obfuscation31 {
 	h := generateHValues()
 	o.H1, o.H2, o.H3, o.H4 = h[0], h[1], h[2], h[3]
 
-	// CPS signature packet, N random bytes before each handshake. I2-I5 stay
-	// empty, matching Amnezia's own generator.
+	// CPS signature packet, N random bytes before each handshake.
 	o.I1 = fmt.Sprintf("<r %d>", randInt(32, 256))
+	o.I2, o.I3, o.I4, o.I5 = generateSignaturePackets()
 
 	o.HeaderProtectionKey = generateHeaderProtectionKey()
 

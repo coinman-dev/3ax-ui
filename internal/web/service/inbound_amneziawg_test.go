@@ -195,6 +195,12 @@ func TestNormalizeAmneziaWGSettings_GeneratesFull31Set(t *testing.T) {
 	}
 	srv := parsed.Server
 
+	for i, v := range []string{srv.I1, srv.I2, srv.I3, srv.I4, srv.I5} {
+		if v == "" {
+			t.Errorf("i%d is empty, every signature packet must be generated", i+1)
+		}
+	}
+
 	key, err := base64.StdEncoding.DecodeString(srv.HeaderProtectionKey)
 	if err != nil || len(key) != 32 {
 		t.Fatalf("headerProtectionKey = %q, must be base64 of 32 bytes (err=%v)", srv.HeaderProtectionKey, err)
@@ -214,9 +220,6 @@ func TestNormalizeAmneziaWGSettings_GeneratesFull31Set(t *testing.T) {
 	}
 	if !srv.RandomTrailers || !srv.DisableCookies {
 		t.Errorf("fresh server block defaults RandomTrailers/DisableCookies on, got %v/%v", srv.RandomTrailers, srv.DisableCookies)
-	}
-	if srv.I2 != "" || srv.I3 != "" || srv.I4 != "" || srv.I5 != "" {
-		t.Errorf("generated sets must leave I2-I5 empty, got %q/%q/%q/%q", srv.I2, srv.I3, srv.I4, srv.I5)
 	}
 }
 
