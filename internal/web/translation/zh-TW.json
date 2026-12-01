@@ -2255,6 +2255,7 @@
         "ipv6ExternalInterfaceHint": "持有 IPv6 前綴的主機網卡：內建協定堆疊會把每個用戶端的位址掛到該網卡上，核心模式則為這些位址回應鄰居探索。留空則使用外部介面。",
         "obfuscation": "混淆參數",
         "regenerateObfuscation": "重新產生",
+        "axPlainWireguard": "關閉（一般 WireGuard）",
         "jc": "Jc（垃圾封包數量）",
         "jmin": "Jmin（垃圾封包最小大小）",
         "jmax": "Jmax（垃圾封包最大大小）",

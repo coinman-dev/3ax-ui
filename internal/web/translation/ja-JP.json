@@ -2255,6 +2255,7 @@
         "ipv6ExternalInterfaceHint": "IPv6 プレフィックスを持つホストの NIC。組み込みスタックは各クライアントのアドレスをここに割り当て、カーネルモードはそのアドレスの近隣探索に応答します。空欄の場合は外部インターフェースを使用します。",
         "obfuscation": "難読化パラメータ",
         "regenerateObfuscation": "再生成",
+        "axPlainWireguard": "オフにする（通常の WireGuard）",
         "jc": "Jc（ジャンクパケット数）",
         "jmin": "Jmin（ジャンクパケット最小サイズ）",
         "jmax": "Jmax（ジャンクパケット最大サイズ）",

@@ -2495,6 +2495,7 @@
         "ipv6ExternalInterfaceHint": "Sieťové rozhranie hostiteľa s IPv6 prefixom: vstavaný zásobník naň priraďuje adresu každého klienta, režim jadra za ne odpovedá v NDP. Nechajte prázdne pre použitie externého rozhrania.",
         "obfuscation": "Parametre maskovania",
         "regenerateObfuscation": "Vygenerovať znova",
+        "axPlainWireguard": "Vypnúť (bežný WireGuard)",
         "jc": "Jc (počet šumových paketov)",
         "jmin": "Jmin (najmenšia veľkosť šumového paketu)",
         "jmax": "Jmax (najväčšia veľkosť šumového paketu)",

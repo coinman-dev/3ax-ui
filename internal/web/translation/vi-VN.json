@@ -2255,6 +2255,7 @@
         "ipv6ExternalInterfaceHint": "Card mạng của máy chủ giữ prefix IPv6: ngăn xếp tích hợp gán địa chỉ của từng client lên đó, chế độ kernel trả lời neighbor discovery cho chúng. Để trống để dùng Giao diện ngoài.",
         "obfuscation": "Tham số làm rối (obfuscation)",
         "regenerateObfuscation": "Tạo lại",
+        "axPlainWireguard": "Tắt (WireGuard thường)",
         "jc": "Jc (số lượng gói rác)",
         "jmin": "Jmin (kích thước tối thiểu gói rác)",
         "jmax": "Jmax (kích thước tối đa gói rác)",

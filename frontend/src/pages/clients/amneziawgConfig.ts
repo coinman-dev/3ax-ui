@@ -2,6 +2,7 @@ import type { HostEndpoint } from '@/lib/hosts/host-link';
 import { formatInboundLabel } from '@/lib/inbounds/label';
 import { amneziaWGAddressLines, preferPublicHost, resolveShareHost } from '@/lib/xray/inbound-link';
 import { effectiveMtu } from '@/lib/xray/amneziawg-obfuscation';
+import { isPlainWireguard, keepAliveRangeMinimum } from '@/lib/xray/ax-awg-plain';
 import { joinConfLines } from '@/lib/xray/conf-lines';
 import { AmneziaWGKeepAliveRangeSchema } from '@/schemas/primitives/keepalive';
 import type { ClientRecord, InboundOption } from '@/hooks/useClients';
@@ -37,6 +38,42 @@ function hLine(key: string, value: string | undefined, fallback: string): string
   return `${key} = ${value && value.trim() !== '' ? value : fallback}`;
 }
 
+function obfuscationLines(server: InboundOption['awgServer']): string[] {
+  const lines: string[] = [];
+  // AmneziaWG obfuscation parameters — must match the server's values.
+  lines.push(`Jc = ${server?.jc ?? 5}`);
+  lines.push(`Jmin = ${server?.jmin ?? 10}`);
+  lines.push(`Jmax = ${server?.jmax ?? 50}`);
+  lines.push(`S1 = ${server?.s1 ?? 30}`);
+  lines.push(`S2 = ${server?.s2 ?? 45}`);
+  if (server?.s3) lines.push(`S3 = ${server.s3}`);
+  if (server?.s4) lines.push(`S4 = ${server.s4}`);
+  lines.push(hLine('H1', server?.h1, '1'));
+  lines.push(hLine('H2', server?.h2, '2'));
+  lines.push(hLine('H3', server?.h3, '3'));
+  lines.push(hLine('H4', server?.h4, '4'));
+  if (server?.i1) lines.push(`I1 = ${server.i1}`);
+  if (server?.i2) lines.push(`I2 = ${server.i2}`);
+  if (server?.i3) lines.push(`I3 = ${server.i3}`);
+  if (server?.i4) lines.push(`I4 = ${server.i4}`);
+  if (server?.i5) lines.push(`I5 = ${server.i5}`);
+  const optional31: Array<[string, string | undefined]> = [
+    ['HeaderProtectionKey', server?.headerProtectionKey],
+    ['ContentPaddingAddition', server?.contentPaddingAddition],
+    ['RekeyAfterTime', server?.rekeyAfterTime],
+    ['RekeyTimeout', server?.rekeyTimeout],
+    ['RejectAfterTime', server?.rejectAfterTime],
+    ['KeepaliveTimeout', server?.keepaliveTimeout],
+    ['MaxHandshakeAttempts', server?.maxHandshakeAttempts],
+  ];
+  for (const [key, value] of optional31) {
+    if (value && value.trim() !== '') lines.push(`${key} = ${value}`);
+  }
+  if (server?.randomTrailers) lines.push('RandomTrailers = on');
+  if (server?.disableCookies) lines.push('DisableCookies = on');
+  return lines;
+}
+
 // addressOverride carries this inbound's own AllowedIPs (ClientHydrateSchema's
 // tunnelAllowedIPs). ClientRecord.allowedIPs is a single shared column, so for
 // an identity attached to both WireGuard and AmneziaWG it holds the WireGuard
@@ -70,37 +107,8 @@ export function buildAmneziaWGClientConfig(
   if (dnsParts.length > 0) lines.push(`DNS = ${dnsParts.join(', ')}`);
   lines.push(`MTU = ${effectiveMtu(server?.mtu, server?.s4)}`);
 
-  // AmneziaWG obfuscation parameters — must match the server's values.
-  lines.push(`Jc = ${server?.jc ?? 5}`);
-  lines.push(`Jmin = ${server?.jmin ?? 10}`);
-  lines.push(`Jmax = ${server?.jmax ?? 50}`);
-  lines.push(`S1 = ${server?.s1 ?? 30}`);
-  lines.push(`S2 = ${server?.s2 ?? 45}`);
-  if (server?.s3) lines.push(`S3 = ${server.s3}`);
-  if (server?.s4) lines.push(`S4 = ${server.s4}`);
-  lines.push(hLine('H1', server?.h1, '1'));
-  lines.push(hLine('H2', server?.h2, '2'));
-  lines.push(hLine('H3', server?.h3, '3'));
-  lines.push(hLine('H4', server?.h4, '4'));
-  if (server?.i1) lines.push(`I1 = ${server.i1}`);
-  if (server?.i2) lines.push(`I2 = ${server.i2}`);
-  if (server?.i3) lines.push(`I3 = ${server.i3}`);
-  if (server?.i4) lines.push(`I4 = ${server.i4}`);
-  if (server?.i5) lines.push(`I5 = ${server.i5}`);
-  const optional31: Array<[string, string | undefined]> = [
-    ['HeaderProtectionKey', server?.headerProtectionKey],
-    ['ContentPaddingAddition', server?.contentPaddingAddition],
-    ['RekeyAfterTime', server?.rekeyAfterTime],
-    ['RekeyTimeout', server?.rekeyTimeout],
-    ['RejectAfterTime', server?.rejectAfterTime],
-    ['KeepaliveTimeout', server?.keepaliveTimeout],
-    ['MaxHandshakeAttempts', server?.maxHandshakeAttempts],
-  ];
-  for (const [key, value] of optional31) {
-    if (value && value.trim() !== '') lines.push(`${key} = ${value}`);
-  }
-  if (server?.randomTrailers) lines.push('RandomTrailers = on');
-  if (server?.disableCookies) lines.push('DisableCookies = on');
+  const plain = isPlainWireguard(server);
+  if (!plain) lines.push(...obfuscationLines(server));
 
   lines.push('');
   if (remark) lines.push(`# ${remark}`);
@@ -109,7 +117,8 @@ export function buildAmneziaWGClientConfig(
   lines.push('AllowedIPs = 0.0.0.0/0, ::/0', `Endpoint = ${endpoint}`);
   if (typeof client.keepAlive === 'string') {
     if (!AmneziaWGKeepAliveRangeSchema.safeParse(client.keepAlive).success) return '';
-    lines.push(`PersistentKeepalive = ${client.keepAlive}`);
+    const keepAlive = plain ? keepAliveRangeMinimum(client.keepAlive) : client.keepAlive;
+    lines.push(`PersistentKeepalive = ${keepAlive}`);
   } else if (client.keepAlive && client.keepAlive > 0) {
     lines.push(`PersistentKeepalive = ${client.keepAlive}`);
   }

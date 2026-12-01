@@ -2255,6 +2255,7 @@
         "ipv6ExternalInterfaceHint": "NIC host yang memegang prefiks IPv6: stack bawaan memasang alamat setiap klien di sana, mode kernel menjawab neighbor discovery untuknya. Kosongkan untuk memakai Antarmuka Eksternal.",
         "obfuscation": "Parameter obfuskasi",
         "regenerateObfuscation": "Buat ulang",
+        "axPlainWireguard": "Matikan (WireGuard biasa)",
         "jc": "Jc (jumlah paket sampah)",
         "jmin": "Jmin (ukuran min paket sampah)",
         "jmax": "Jmax (ukuran maks paket sampah)",

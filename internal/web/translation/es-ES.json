@@ -2255,6 +2255,7 @@
         "ipv6ExternalInterfaceHint": "Interfaz del host que tiene el prefijo IPv6: la pila integrada asigna en ella la dirección de cada cliente y el modo kernel responde por ellas en el descubrimiento de vecinos. Déjalo vacío para usar la interfaz externa.",
         "obfuscation": "Parámetros de ofuscación",
         "regenerateObfuscation": "Regenerar",
+        "axPlainWireguard": "Desactivar (WireGuard estándar)",
         "jc": "Jc (cantidad de paquetes basura)",
         "jmin": "Jmin (tamaño mínimo de paquete basura)",
         "jmax": "Jmax (tamaño máximo de paquete basura)",

@@ -2255,6 +2255,7 @@
         "ipv6ExternalInterfaceHint": "IPv6 önekini taşıyan ana makine arayüzü: yerleşik yığın her istemcinin adresini buna ekler, çekirdek modu bu adresler için komşu keşfine yanıt verir. Harici Arayüzü kullanmak için boş bırakın.",
         "obfuscation": "Gizleme parametreleri",
         "regenerateObfuscation": "Yeniden oluştur",
+        "axPlainWireguard": "Kapat (düz WireGuard)",
         "jc": "Jc (gereksiz paket sayısı)",
         "jmin": "Jmin (min gereksiz paket boyutu)",
         "jmax": "Jmax (maks gereksiz paket boyutu)",

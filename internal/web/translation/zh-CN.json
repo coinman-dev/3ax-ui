@@ -2255,6 +2255,7 @@
         "ipv6ExternalInterfaceHint": "持有 IPv6 前缀的主机网卡：内置协议栈会把每个客户端的地址挂到该网卡上，内核模式则为这些地址响应邻居发现。留空则使用外部接口。",
         "obfuscation": "混淆参数",
         "regenerateObfuscation": "重新生成",
+        "axPlainWireguard": "关闭（普通 WireGuard）",
         "jc": "Jc（垃圾包数量）",
         "jmin": "Jmin（垃圾包最小大小）",
         "jmax": "Jmax（垃圾包最大大小）",

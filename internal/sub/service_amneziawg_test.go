@@ -213,7 +213,7 @@ func peerFields(t *testing.T, conf string) []string {
 }
 
 func TestAmneziaWGConfigTextPeerFieldOrder(t *testing.T) {
-	server := &amneziawg.ServerSettings{PublicKey: "serverPub", PrimaryDNS: "8.8.8.8", MTU: 1420}
+	server := &amneziawg.ServerSettings{PublicKey: "serverPub", PrimaryDNS: "8.8.8.8", MTU: 1420, Jc: 4}
 
 	t.Run("every optional field set", func(t *testing.T) {
 		client := &model.Client{PrivateKey: "clientPriv", AllowedIPs: []string{"10.8.1.2/32"}, PreSharedKey: "psk", KeepAlive: model.KeepAlivePtr(25)}

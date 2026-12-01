@@ -1177,34 +1177,15 @@ func amneziaWGAddressLines(allowedIPs []string) []string {
 	return append(v6, v4...)
 }
 
-// amneziaWGConfigText builds the same plain AmneziaWG client .conf text the
-// frontend's genAmneziaWGConfig produces (same field order, same optional-field
-// conditionals) -- this is the payload wrapped into vpn:// links below.
-func amneziaWGConfigText(server *amneziawg.ServerSettings, client *model.Client, host string, port int, remark string) string {
-	lines := []string{"[Interface]", "PrivateKey = " + client.PrivateKey}
-	lines = append(lines, amneziaWGAddressLines(client.AllowedIPs)...)
-
-	var dns []string
-	if server.PrimaryDNS != "" {
-		dns = append(dns, server.PrimaryDNS)
-	}
-	if server.SecondaryDNS != "" {
-		dns = append(dns, server.SecondaryDNS)
-	}
-	if len(dns) > 0 {
-		lines = append(lines, "DNS = "+strings.Join(dns, ", "))
-	}
-	// Always emitted: a missing MTU line leaves the client on its own 1420
-	// default and fragments the client-to-server direction once S4 passes 20.
-	lines = append(lines, fmt.Sprintf("MTU = %d", amneziawg.EffectiveMTU(server.MTU, server.S4)))
-
-	lines = append(lines,
+// amneziaWGObfuscationLines are the [Interface] keys an AmneziaWG client must share with the server.
+func amneziaWGObfuscationLines(server *amneziawg.ServerSettings) []string {
+	lines := []string{
 		fmt.Sprintf("Jc = %d", server.Jc),
 		fmt.Sprintf("Jmin = %d", server.Jmin),
 		fmt.Sprintf("Jmax = %d", server.Jmax),
 		fmt.Sprintf("S1 = %d", server.S1),
 		fmt.Sprintf("S2 = %d", server.S2),
-	)
+	}
 	if server.S3 > 0 {
 		lines = append(lines, fmt.Sprintf("S3 = %d", server.S3))
 	}
@@ -1242,6 +1223,34 @@ func amneziaWGConfigText(server *amneziawg.ServerSettings, client *model.Client,
 	if server.DisableCookies {
 		lines = append(lines, "DisableCookies = on")
 	}
+	return lines
+}
+
+// amneziaWGConfigText builds the same plain AmneziaWG client .conf text the
+// frontend's genAmneziaWGConfig produces (same field order, same optional-field
+// conditionals) -- this is the payload wrapped into vpn:// links below.
+func amneziaWGConfigText(server *amneziawg.ServerSettings, client *model.Client, host string, port int, remark string) string {
+	lines := []string{"[Interface]", "PrivateKey = " + client.PrivateKey}
+	lines = append(lines, amneziaWGAddressLines(client.AllowedIPs)...)
+
+	var dns []string
+	if server.PrimaryDNS != "" {
+		dns = append(dns, server.PrimaryDNS)
+	}
+	if server.SecondaryDNS != "" {
+		dns = append(dns, server.SecondaryDNS)
+	}
+	if len(dns) > 0 {
+		lines = append(lines, "DNS = "+strings.Join(dns, ", "))
+	}
+	// Always emitted: a missing MTU line leaves the client on its own 1420
+	// default and fragments the client-to-server direction once S4 passes 20.
+	lines = append(lines, fmt.Sprintf("MTU = %d", amneziawg.EffectiveMTU(server.MTU, server.S4)))
+
+	plain := server.Obfuscation().IsPlainWireGuard()
+	if !plain {
+		lines = append(lines, amneziaWGObfuscationLines(server)...)
+	}
 
 	// Peer field order follows wg-quick(8) and the panel's other two AmneziaWG
 	// emitters (genAmneziaWGConfig, buildAmneziaWGClientConfig); all three are
@@ -1252,7 +1261,11 @@ func amneziaWGConfigText(server *amneziawg.ServerSettings, client *model.Client,
 		lines = append(lines, "PresharedKey = "+client.PreSharedKey)
 	}
 	lines = append(lines, "AllowedIPs = 0.0.0.0/0, ::/0", fmt.Sprintf("Endpoint = %s:%d", host, port))
-	if client.KeepAlive != nil {
+	if plain {
+		if seconds, ok := keepAliveForScalarExport(*client); ok {
+			lines = append(lines, fmt.Sprintf("PersistentKeepalive = %d", seconds))
+		}
+	} else if client.KeepAlive != nil {
 		keepAlive := client.KeepAliveText()
 		if (strings.Contains(keepAlive, "-") && client.KeepAlive.Validate(true) == nil) || client.KeepAlive.Seconds() > 0 {
 			lines = append(lines, "PersistentKeepalive = "+keepAlive)

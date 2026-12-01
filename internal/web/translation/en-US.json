@@ -2495,6 +2495,7 @@
         "ipv6ExternalInterfaceHint": "Host NIC that holds the IPv6 prefix: the built-in stack aliases each peer's address onto it, kernel mode answers neighbor discovery for it. Leave empty to reuse External Interface.",
         "obfuscation": "Obfuscation parameters",
         "regenerateObfuscation": "Regenerate",
+        "axPlainWireguard": "Turn off (plain WireGuard)",
         "jc": "Jc (junk packet count)",
         "jmin": "Jmin (junk packet min size)",
         "jmax": "Jmax (junk packet max size)",
