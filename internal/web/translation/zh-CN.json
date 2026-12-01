@@ -2234,6 +2234,7 @@
         "publicKey": "公钥",
         "subnetIp": "子网",
         "subnetCidr": "子网 CIDR",
+        "ipv6SubnetHint": "例如 fd86:ea04:1115::/64。启用 IPv6 时必填。新客户端会从中获得一个地址，并通过本服务器的 IPv6 访问互联网。如需为每个客户端提供公网 IPv6 地址，请使用关闭混淆的内核模式 AmneziaWG 入站。",
         "allowedIPs": "允许的 IP",
         "endpoint": "端点",
         "domainStrategy": "域策略"

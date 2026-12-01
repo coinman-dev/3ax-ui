@@ -2474,6 +2474,7 @@
         "publicKey": "Public Key",
         "subnetIp": "Subnet",
         "subnetCidr": "Subnet CIDR",
+        "ipv6SubnetHint": "e.g. fd86:ea04:1115::/64. Required when IPv6 is enabled. New clients get an address from it and reach the internet through this server's own IPv6. For a public IPv6 address per client, use an AmneziaWG inbound in kernel mode with obfuscation turned off.",
         "allowedIPs": "Allowed IPs",
         "endpoint": "Endpoint",
         "domainStrategy": "Domain Strategy"

@@ -2234,6 +2234,7 @@
         "publicKey": "Llave pública",
         "subnetIp": "Subred",
         "subnetCidr": "CIDR de la subred",
+        "ipv6SubnetHint": "p. ej. fd86:ea04:1115::/64. Obligatorio si IPv6 está activado. Los clientes nuevos reciben una dirección de ella y salen a internet por el IPv6 de este servidor. Para una dirección IPv6 pública por cliente, usa una entrada AmneziaWG en modo kernel con la ofuscación desactivada.",
         "allowedIPs": "IP permitidas",
         "endpoint": "Punto final",
         "domainStrategy": "Estrategia de dominio"

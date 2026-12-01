@@ -2474,6 +2474,7 @@
         "publicKey": "Verejný kľúč",
         "subnetIp": "Podsieť",
         "subnetCidr": "Podsieť CIDR",
+        "ipv6SubnetHint": "napr. fd86:ea04:1115::/64. Povinné pri zapnutom IPv6. Noví klienti z nej dostanú adresu a na internet idú cez IPv6 tohto servera. Ak má mať každý klient verejnú IPv6 adresu, použite pripojenie AmneziaWG v režime jadra s vypnutým maskovaním.",
         "allowedIPs": "Povolené IP adresy",
         "endpoint": "Koncový bod",
         "domainStrategy": "Spôsob prekladu domén"

@@ -2234,6 +2234,7 @@
         "publicKey": "公開鍵",
         "subnetIp": "サブネット",
         "subnetCidr": "サブネットCIDR",
+        "ipv6SubnetHint": "例: fd86:ea04:1115::/64。IPv6 を有効にする場合は必須です。新しいクライアントはここからアドレスを受け取り、このサーバーの IPv6 でインターネットに接続します。クライアントごとにパブリック IPv6 アドレスが必要な場合は、難読化をオフにしたカーネルモードの AmneziaWG インバウンドを使用してください。",
         "allowedIPs": "許可されたIP",
         "endpoint": "エンドポイント",
         "domainStrategy": "ドメイン戦略"

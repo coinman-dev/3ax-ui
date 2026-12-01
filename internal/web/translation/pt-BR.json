@@ -2234,6 +2234,7 @@
         "publicKey": "Chave Pública",
         "subnetIp": "Sub-rede",
         "subnetCidr": "CIDR da Sub-rede",
+        "ipv6SubnetHint": "ex.: fd86:ea04:1115::/64. Obrigatório quando o IPv6 está ativado. Os novos clientes recebem um endereço dela e acessam a internet pelo IPv6 deste servidor. Para um endereço IPv6 público por cliente, use uma entrada AmneziaWG no modo kernel com a ofuscação desativada.",
         "allowedIPs": "IPs Permitidos",
         "endpoint": "Ponto Final",
         "domainStrategy": "Estratégia de Domínio"

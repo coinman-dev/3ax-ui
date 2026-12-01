@@ -235,6 +235,8 @@ exports[`InboundSettingsSchema fixtures > parses wireguard-basic byte-stably 1`]
   "protocol": "wireguard",
   "settings": {
     "clients": [],
+    "ipv6Enabled": false,
+    "ipv6Subnet": "",
     "mtu": 1420,
     "noKernelTun": false,
     "peers": [

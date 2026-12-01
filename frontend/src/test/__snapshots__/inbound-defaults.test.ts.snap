@@ -50,6 +50,8 @@ exports[`createDefault*InboundSettings factories > vmess 1`] = `
 exports[`createDefault*InboundSettings factories > wireguard 1`] = `
 {
   "clients": [],
+  "ipv6Enabled": false,
+  "ipv6Subnet": "",
   "mtu": 1420,
   "noKernelTun": false,
   "peers": [],

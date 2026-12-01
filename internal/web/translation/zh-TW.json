@@ -2234,6 +2234,7 @@
         "publicKey": "公鑰",
         "subnetIp": "子網路",
         "subnetCidr": "子網路 CIDR",
+        "ipv6SubnetHint": "例如 fd86:ea04:1115::/64。啟用 IPv6 時必填。新用戶端會從中取得一個位址，並透過本伺服器的 IPv6 存取網際網路。如需為每個用戶端提供公網 IPv6 位址，請使用關閉混淆的核心模式 AmneziaWG 入站。",
         "allowedIPs": "允許的 IP",
         "endpoint": "端點",
         "domainStrategy": "域策略"

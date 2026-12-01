@@ -698,6 +698,8 @@ exports[`InboundSchema (full) fixtures > parses wireguard-server byte-stably 1`]
   "remark": "wg-server",
   "settings": {
     "clients": [],
+    "ipv6Enabled": false,
+    "ipv6Subnet": "",
     "mtu": 1420,
     "noKernelTun": false,
     "peers": [

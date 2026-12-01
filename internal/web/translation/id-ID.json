@@ -2234,6 +2234,7 @@
         "publicKey": "Kunci Publik",
         "subnetIp": "Subnet",
         "subnetCidr": "CIDR Subnet",
+        "ipv6SubnetHint": "mis. fd86:ea04:1115::/64. Wajib saat IPv6 diaktifkan. Klien baru mendapat alamat darinya dan mengakses internet melalui IPv6 server ini. Untuk alamat IPv6 publik per klien, gunakan inbound AmneziaWG dalam mode kernel dengan obfuskasi dimatikan.",
         "allowedIPs": "IP yang Diizinkan",
         "endpoint": "Titik Akhir",
         "domainStrategy": "Strategi Domain"

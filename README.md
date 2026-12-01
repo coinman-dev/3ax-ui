@@ -84,6 +84,8 @@ Needs nginx with the `stream` module — the panel checks and says so — and a 
 
 The panel warns when an obfuscation set loses packets: `RandomTrailers` with wide `H1`–`H4` ranges drops large packets, and one button switches to safe values.
 
+**Plain WireGuard with a public IPv6 address.** The **Turn off (plain WireGuard)** button in the inbound form clears every obfuscation parameter: the inbound then speaks ordinary WireGuard and its configs open in the official apps. This replaces the native WireGuard of 1.x. The **WireGuard** protocol itself runs inside Xray: it can give clients an IPv6 address too, but they go out through the server's own one.
+
 Kernel mode needs the `amneziawg` kernel module, `amneziawg-tools` and `nftables` on the server. Without them the built-in stack works, and the panel lists what is missing.
 
 #### If IPv6 doesn't work: provider-side limitations
@@ -193,6 +195,7 @@ Back up the server first (a VPS snapshot, or at least `/etc/x-ui/x-ui.db`), then
 |----------|--------|-----------|
 | AmneziaWG | AmneziaVPN — [amnezia.org](https://amnezia.org) | Android, iOS, Windows, macOS, Linux |
 | AmneziaWG without obfuscation | Official WireGuard | All platforms |
+| WireGuard (Xray) | Official WireGuard | All platforms |
 | MTProto | Telegram (built-in proxy support) | All platforms |
 
 > Standard WireGuard clients do not support obfuscation parameters.

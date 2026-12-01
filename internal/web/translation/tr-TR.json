@@ -2234,6 +2234,7 @@
         "publicKey": "Genel Anahtar",
         "subnetIp": "Alt Ağ",
         "subnetCidr": "Alt Ağ CIDR",
+        "ipv6SubnetHint": "ör. fd86:ea04:1115::/64. IPv6 etkinken zorunludur. Yeni istemciler buradan bir adres alır ve internete bu sunucunun IPv6'sı üzerinden çıkar. Her istemciye genel bir IPv6 adresi için çekirdek modunda, gizlemesi kapatılmış bir AmneziaWG bağlantısı kullanın.",
         "allowedIPs": "İzin Verilen IP'ler",
         "endpoint": "Uç Nokta",
         "domainStrategy": "Alan Adı Stratejisi"
