@@ -2,6 +2,7 @@ package amneziawgkern
 
 import (
 	"errors"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -17,7 +18,11 @@ type axHost struct {
 	rules  map[string]int
 	routes map[string]bool
 	filter map[string][]string
+	// main6 is the main IPv6 table, oldest route first.
+	main6 []route6
 }
+
+type route6 struct{ prefix, dev string }
 
 func newAxHost() *axHost {
 	return &axHost{
@@ -56,7 +61,15 @@ func (h *axHost) run(stdin, name string, args ...string) (string, error) {
 			return "", errors.New("Cannot find device")
 		}
 		l.addresses = append(l.addresses, args[3])
+		if !slices.Contains(args, "noprefixroute") {
+			h.main6 = append(h.main6, route6{netip.MustParsePrefix(args[3]).Masked().String(), args[5]})
+		}
 		return "", nil
+	case name == "ip" && args[0] == "-6" && args[1] == "route" && !slices.Contains(args, "table"):
+		h.commands = append(h.commands, cmd)
+		return "", h.mainRoute6(args[2], route6{args[3], args[5]})
+	case name == "ip" && args[0] == "link" && args[1] == "del":
+		h.main6 = slices.DeleteFunc(h.main6, func(r route6) bool { return r.dev == args[3] })
 	case name == "ip" && args[1] == "rule":
 		h.commands = append(h.commands, cmd)
 		key := args[0] + " " + strings.Join(args[3:], " ")
@@ -114,6 +127,40 @@ func (h *axHost) run(stdin, name string, args ...string) (string, error) {
 		return "", nil
 	}
 	return h.fakeHost.run(stdin, name, args...)
+}
+
+func (h *axHost) mainRoute6(op string, r route6) error {
+	i := slices.IndexFunc(h.main6, func(have route6) bool {
+		return have.prefix == r.prefix && (op == "replace" || have.dev == r.dev)
+	})
+	switch {
+	case op == "replace" && i >= 0:
+		h.main6[i] = r
+	case op == "replace":
+		h.main6 = append(h.main6, r)
+	case op == "del" && i >= 0:
+		h.main6 = slices.Delete(h.main6, i, i+1)
+	default:
+		return errors.New("RTNETLINK answers: No such process")
+	}
+	return nil
+}
+
+// egress6 is the device the longest match sends addr to; two equally long
+// routes on different devices are "ambiguous", which the kernel resolves by luck.
+func (h *axHost) egress6(addr string) string {
+	a, best, dev := netip.MustParseAddr(addr), -1, ""
+	for _, r := range h.main6 {
+		p := netip.MustParsePrefix(r.prefix)
+		switch {
+		case !p.Contains(a) || p.Bits() < best:
+		case p.Bits() > best:
+			best, dev = p.Bits(), r.dev
+		case dev != r.dev:
+			dev = "ambiguous"
+		}
+	}
+	return dev
 }
 
 func axDesired(id int, mutate func(*Desired)) Desired {
@@ -186,6 +233,45 @@ func TestKernelIPv6GivesPeersPublicAddresses(t *testing.T) {
 	if len(h.ndp) != 0 || len(taggedRules(h, "ip6tables FORWARD", "xui-awg1")) != 0 {
 		t.Errorf("after teardown ndp=%v ip6tables=%v", h.ndp, h.filter)
 	}
+}
+
+// TestKernelIPv6RoutesRepliesToEachPeer (#3): the NDP-proxied /64 is on-link on
+// the host NIC too, so only a route per peer, as awg-quick adds, reaches the peer.
+func TestKernelIPv6RoutesRepliesToEachPeer(t *testing.T) {
+	h := newAxHost()
+	h.main6 = []route6{{"2001:db8::/64", "eth1"}}
+	dir := t.TempDir()
+	publicSubnet := func(d *Desired) {
+		withIPv6(d)
+		d.Instance.Address = []string{"10.8.1.1/24", "2001:db8::1/64"}
+	}
+	assertEgress := func(stage string, want map[string]string) {
+		t.Helper()
+		for addr, dev := range want {
+			if got := h.egress6(addr); got != dev {
+				t.Errorf("%s: packets to %s leave via %s, want %s (routes %v)", stage, addr, got, dev, h.main6)
+			}
+		}
+	}
+	m := newManager(h, dir)
+	if err := m.Ensure(axDesired(1, publicSubnet)); err != nil {
+		t.Fatal(err)
+	}
+	assertEgress("start", map[string]string{"2001:db8::2": "xui-awg1", "2001:db8::3": "xui-awg1", "2001:db8::99": "eth1"})
+
+	d := axDesired(1, publicSubnet)
+	d.Instance.Peers = d.Instance.Peers[:1]
+	if err := m.Ensure(d); err != nil {
+		t.Fatal(err)
+	}
+	assertEgress("bob removed", map[string]string{"2001:db8::2": "xui-awg1", "2001:db8::3": "eth1"})
+
+	// A link 2.0.x built still carries the tunnel's /64; adopting it must drop that.
+	h.main6 = append(h.main6, route6{"2001:db8::/64", "xui-awg1"})
+	if err := newManager(h, dir).Ensure(d); err != nil {
+		t.Fatal(err)
+	}
+	assertEgress("adopted", map[string]string{"2001:db8::2": "xui-awg1", "2001:db8::99": "eth1"})
 }
 
 // TestKernelIPv6KeepsAStaticNICStatic: accept_ra 0 means no SLAAC; switching it

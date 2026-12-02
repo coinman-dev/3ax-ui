@@ -35,6 +35,7 @@ type peerForward struct {
 type axExtras struct {
 	ipv6Iface  string
 	ipv6Peers  []string
+	peerRoutes []string
 	tunnelV4   []string
 	tunnelV6   []string
 	forwards   []peerForward
@@ -64,6 +65,7 @@ func buildExtras(d Desired, addresses []string, egress string) axExtras {
 			if v6 := amneziawg.FirstIPv6(p.AllowedIPs); v6 != "" {
 				x.ipv6Peers = append(x.ipv6Peers, v6)
 			}
+			x.peerRoutes = append(x.peerRoutes, ipv6Prefixes(p.AllowedIPs)...)
 		}
 		if ports := amneziawg.ExpandForwardedPorts(p.ForwardedPorts); len(ports) > 0 {
 			if v4 := amneziawg.FirstIPv4(p.AllowedIPs); v4 != "" {
@@ -72,11 +74,22 @@ func buildExtras(d Desired, addresses []string, egress string) axExtras {
 		}
 	}
 	slices.Sort(x.ipv6Peers)
+	slices.Sort(x.peerRoutes)
 	if d.RouteThroughXray {
 		x.tproxyPort = d.TproxyPort
 	}
-	x.fp = fmt.Sprintf("%s|%v|%v|%v|%v|%d", x.ipv6Iface, x.ipv6Peers, x.tunnelV4, x.tunnelV6, x.forwards, x.tproxyPort)
+	x.fp = fmt.Sprintf("%s|%v|%v|%v|%v|%v|%d", x.ipv6Iface, x.ipv6Peers, x.peerRoutes, x.tunnelV4, x.tunnelV6, x.forwards, x.tproxyPort)
 	return x
+}
+
+func ipv6Prefixes(allowedIPs []string) []string {
+	var out []string
+	for _, a := range allowedIPs {
+		if p, err := netip.ParsePrefix(strings.TrimSpace(a)); err == nil && p.Addr().Is6() {
+			out = append(out, p.Masked().String())
+		}
+	}
+	return out
 }
 
 // dnatChain sends each peer's forwarded ports, arriving on egress, to the peer.
@@ -167,8 +180,25 @@ func (m *Manager) applyIPv6(name string, prev, cur axExtras, force bool) error {
 			_, _ = m.host.run("", "ip", "-6", "neigh", "del", "proxy", addr, "dev", prev.ipv6Iface)
 		}
 	}
+	for _, route := range prev.peerRoutes {
+		if !slices.Contains(cur.peerRoutes, route) {
+			_, _ = m.host.run("", "ip", "-6", "route", "del", route, "dev", name)
+		}
+	}
 	if cur.ipv6Iface == "" {
 		return nil
+	}
+	if force {
+		// The subnet is usually on-link on the host NIC too (NDP proxy); a second route
+		// to it on the tunnel makes replies leave by either, so only peers are routed (#3).
+		for _, subnet := range cur.tunnelV6 {
+			_, _ = m.host.run("", "ip", "-6", "route", "del", subnet, "dev", name)
+		}
+	}
+	for _, route := range cur.peerRoutes {
+		if out, err := m.host.run("", "ip", "-6", "route", "replace", route, "dev", name); err != nil {
+			return fmt.Errorf("amneziawgkern: route %s via %s: %w (%s)", route, name, err, out)
+		}
 	}
 	if err := amneziawg.ValidateInterfaceName(cur.ipv6Iface); err != nil {
 		return fmt.Errorf("amneziawgkern: %w", err)
