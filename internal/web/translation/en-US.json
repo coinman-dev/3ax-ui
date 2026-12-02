@@ -2497,6 +2497,8 @@
         "obfuscation": "Obfuscation parameters",
         "regenerateObfuscation": "Regenerate",
         "axPlainWireguard": "Turn off (plain WireGuard)",
+        "axAwg20": "Generate for AmneziaWG 2.0",
+        "axAwg20Hint": "AmneziaWG 2.0 is for devices without 3.x support, such as some routers. The set applies to the whole inbound: give such devices their own inbound if the rest use 3.x.",
         "jc": "Jc (junk packet count)",
         "jmin": "Jmin (junk packet min size)",
         "jmax": "Jmax (junk packet max size)",

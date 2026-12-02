@@ -2257,6 +2257,8 @@
         "obfuscation": "混淆参数",
         "regenerateObfuscation": "重新生成",
         "axPlainWireguard": "关闭（普通 WireGuard）",
+        "axAwg20": "为 AmneziaWG 2.0 生成",
+        "axAwg20Hint": "AmneziaWG 2.0 适用于不支持 3.x 的设备，例如部分路由器。这组参数作用于整个入站：如果其他设备使用 3.x，请为这类设备单独创建入站。",
         "jc": "Jc（垃圾包数量）",
         "jmin": "Jmin（垃圾包最小大小）",
         "jmax": "Jmax（垃圾包最大大小）",

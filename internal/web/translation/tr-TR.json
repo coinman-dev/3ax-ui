@@ -2257,6 +2257,8 @@
         "obfuscation": "Gizleme parametreleri",
         "regenerateObfuscation": "Yeniden oluştur",
         "axPlainWireguard": "Kapat (düz WireGuard)",
+        "axAwg20": "AmneziaWG 2.0 için oluştur",
+        "axAwg20Hint": "AmneziaWG 2.0, bazı yönlendiriciler gibi 3.x desteği olmayan cihazlar içindir. Set tüm bağlantıya uygulanır: diğer cihazlar 3.x kullanıyorsa bu cihazlar için ayrı bir bağlantı açın.",
         "jc": "Jc (gereksiz paket sayısı)",
         "jmin": "Jmin (min gereksiz paket boyutu)",
         "jmax": "Jmax (maks gereksiz paket boyutu)",

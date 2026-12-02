@@ -2497,6 +2497,8 @@
         "obfuscation": "Parametre maskovania",
         "regenerateObfuscation": "Vygenerovať znova",
         "axPlainWireguard": "Vypnúť (bežný WireGuard)",
+        "axAwg20": "Vygenerovať pre AmneziaWG 2.0",
+        "axAwg20Hint": "AmneziaWG 2.0 je pre zariadenia bez podpory 3.x, napríklad niektoré routery. Sada platí pre celé pripojenie: ak ostatné zariadenia používajú 3.x, vytvorte pre tieto zariadenia samostatné pripojenie.",
         "jc": "Jc (počet šumových paketov)",
         "jmin": "Jmin (najmenšia veľkosť šumového paketu)",
         "jmax": "Jmax (najväčšia veľkosť šumového paketu)",

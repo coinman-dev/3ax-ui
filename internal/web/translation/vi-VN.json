@@ -2257,6 +2257,8 @@
         "obfuscation": "Tham số làm rối (obfuscation)",
         "regenerateObfuscation": "Tạo lại",
         "axPlainWireguard": "Tắt (WireGuard thường)",
+        "axAwg20": "Tạo cho AmneziaWG 2.0",
+        "axAwg20Hint": "AmneziaWG 2.0 dành cho thiết bị không hỗ trợ 3.x, như một số router. Bộ tham số áp dụng cho cả inbound: nếu các thiết bị khác dùng 3.x, hãy tạo inbound riêng cho các thiết bị này.",
         "jc": "Jc (số lượng gói rác)",
         "jmin": "Jmin (kích thước tối thiểu gói rác)",
         "jmax": "Jmax (kích thước tối đa gói rác)",

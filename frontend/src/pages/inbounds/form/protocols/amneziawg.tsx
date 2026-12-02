@@ -6,7 +6,7 @@ import { ReloadOutlined } from '@ant-design/icons';
 
 import { FormField } from '@/components/form/rhf';
 import { useAmneziawgKernelReadiness } from '@/api/queries/useAmneziawgKernelReadiness';
-import { AxAwgPlainButton } from './AxAwgPlainButton';
+import { AxAwg20Button, AxAwgPlainButton } from './AxAwgObfuscationButtons';
 import { AxAwgTrailerRiskAlert } from './AxAwgTrailerRiskAlert';
 
 interface AmneziawgFieldsProps {
@@ -106,11 +106,15 @@ export default function AmneziawgFields({
       >
         <Input placeholder="eth0" />
       </FormField>
-      <Form.Item label={t('pages.xray.amneziawg.obfuscation')}>
+      <Form.Item
+        label={t('pages.xray.amneziawg.obfuscation')}
+        extra={t('pages.xray.amneziawg.axAwg20Hint')}
+      >
         <Space wrap>
           <Button icon={<ReloadOutlined aria-hidden />} onClick={regenInboundAwgObfuscation}>
             {t('pages.xray.amneziawg.regenerateObfuscation')}
           </Button>
+          <AxAwg20Button />
           <AxAwgPlainButton />
         </Space>
       </Form.Item>

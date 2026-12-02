@@ -2257,6 +2257,8 @@
         "obfuscation": "Parameter obfuskasi",
         "regenerateObfuscation": "Buat ulang",
         "axPlainWireguard": "Matikan (WireGuard biasa)",
+        "axAwg20": "Buat untuk AmneziaWG 2.0",
+        "axAwg20Hint": "AmneziaWG 2.0 untuk perangkat tanpa dukungan 3.x, seperti beberapa router. Set ini berlaku untuk seluruh inbound: jika perangkat lain memakai 3.x, buat inbound terpisah untuk perangkat tersebut.",
         "jc": "Jc (jumlah paket sampah)",
         "jmin": "Jmin (ukuran min paket sampah)",
         "jmax": "Jmax (ukuran maks paket sampah)",

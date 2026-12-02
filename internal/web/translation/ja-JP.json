@@ -2257,6 +2257,8 @@
         "obfuscation": "難読化パラメータ",
         "regenerateObfuscation": "再生成",
         "axPlainWireguard": "オフにする（通常の WireGuard）",
+        "axAwg20": "AmneziaWG 2.0 用に生成",
+        "axAwg20Hint": "AmneziaWG 2.0 は、一部のルーターなど 3.x に対応していない機器向けです。このセットはインバウンド全体に適用されます。他の機器が 3.x を使う場合は、こうした機器用に別のインバウンドを作成してください。",
         "jc": "Jc（ジャンクパケット数）",
         "jmin": "Jmin（ジャンクパケット最小サイズ）",
         "jmax": "Jmax（ジャンクパケット最大サイズ）",

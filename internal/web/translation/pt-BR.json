@@ -2257,6 +2257,8 @@
         "obfuscation": "Parâmetros de ofuscação",
         "regenerateObfuscation": "Regenerar",
         "axPlainWireguard": "Desativar (WireGuard padrão)",
+        "axAwg20": "Gerar para AmneziaWG 2.0",
+        "axAwg20Hint": "AmneziaWG 2.0 é para dispositivos sem suporte a 3.x, como alguns roteadores. O conjunto vale para toda a entrada: se os demais usam 3.x, crie uma entrada separada para esses dispositivos.",
         "jc": "Jc (quantidade de pacotes de lixo)",
         "jmin": "Jmin (tamanho mínimo do pacote de lixo)",
         "jmax": "Jmax (tamanho máximo do pacote de lixo)",
