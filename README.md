@@ -86,6 +86,8 @@ The panel warns when an obfuscation set loses packets: `RandomTrailers` with wid
 
 **Plain WireGuard with a public IPv6 address.** The **Turn off (plain WireGuard)** button in the inbound form clears every obfuscation parameter: the inbound then speaks ordinary WireGuard and its configs open in the official apps. This replaces the native WireGuard of 1.x. **Generate for AmneziaWG 2.0** makes a set without 3.x parameters for devices that support only 2.0, such as some routers. The **WireGuard** protocol itself runs inside Xray: it can give clients an IPv6 address too, but they go out through the server's own one.
 
+**Client addresses in the config.** A client with IPv4 and IPv6 gets both on one line, `Address = IPv4, IPv6`, as phones, routers and most apps expect. The AmneziaVPN app on Linux and macOS cannot read such a line: for it, turn on **Separate Address lines** in the inbound, and it will connect over IPv4 only.
+
 Kernel mode needs the `amneziawg` kernel module, `amneziawg-tools` and `nftables` on the server. Without them the built-in stack works, and the panel lists what is missing.
 
 #### If IPv6 doesn't work: provider-side limitations

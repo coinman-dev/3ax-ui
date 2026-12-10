@@ -2494,6 +2494,8 @@
         "ipv6SubnetHint": "napr. fd86:ea04:1115::/64. Povinné pri zapnutom IPv6. V režime jadra použite verejný prefix smerovaný na tento server: každý klient dostane skutočnú verejnú IPv6 adresu bez NAT.",
         "ipv6ExternalInterface": "Vonkajšie rozhranie IPv6",
         "ipv6ExternalInterfaceHint": "Sieťové rozhranie hostiteľa s IPv6 prefixom: vstavaný zásobník naň priraďuje adresu každého klienta, režim jadra za ne odpovedá v NDP. Nechajte prázdne pre použitie externého rozhrania.",
+        "axSeparateAddressLines": "Adresy na samostatných riadkoch",
+        "axSeparateAddressLinesHint": "Každú adresu klienta zapíše na vlastný riadok Address, IPv4 ako posledný. Zapnite len pre aplikáciu AmneziaVPN v systéme Linux alebo macOS: tá sa potom pripája iba cez IPv4. Ostatné aplikácie a routery potrebujú na získanie IPv6 všetky adresy v jednom riadku.",
         "obfuscation": "Parametre maskovania",
         "regenerateObfuscation": "Vygenerovať znova",
         "axPlainWireguard": "Vypnúť (bežný WireGuard)",

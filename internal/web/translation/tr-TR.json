@@ -2254,6 +2254,8 @@
         "ipv6SubnetHint": "ör. fd86:ea04:1115::/64. IPv6 etkinken zorunludur. Çekirdek modunda bu sunucuya yönlendirilen genel bir önek kullanın: her istemci NAT olmadan gerçek bir genel IPv6 adresi alır.",
         "ipv6ExternalInterface": "IPv6 Harici Arayüzü",
         "ipv6ExternalInterfaceHint": "IPv6 önekini taşıyan ana makine arayüzü: yerleşik yığın her istemcinin adresini buna ekler, çekirdek modu bu adresler için komşu keşfine yanıt verir. Harici Arayüzü kullanmak için boş bırakın.",
+        "axSeparateAddressLines": "Adresler ayrı satırlarda",
+        "axSeparateAddressLinesHint": "Her istemci adresini kendi Address satırına yazar, IPv4 en sonda olur. Yalnızca Linux veya macOS üzerindeki AmneziaVPN uygulaması için açın: bu durumda yalnızca IPv4 üzerinden bağlanır. Diğer uygulamalar ve yönlendiriciler IPv6 almak için tüm adreslerin tek satırda olmasına ihtiyaç duyar.",
         "obfuscation": "Gizleme parametreleri",
         "regenerateObfuscation": "Yeniden oluştur",
         "axPlainWireguard": "Kapat (düz WireGuard)",

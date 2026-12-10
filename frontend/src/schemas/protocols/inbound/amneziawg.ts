@@ -61,6 +61,8 @@ export const AmneziawgServerSchema = z.object({
   ipv6Enabled: z.boolean().default(false),
   ipv6Subnet: z.string().default(''),
   ipv6ExternalInterface: z.string().default(''),
+  // One Address line per client address, IPv4 last, for AmneziaVPN on Linux/macOS (#3).
+  separateAddressLines: z.boolean().default(false).optional(),
   // routeThroughXray hands a kernel-mode inbound's traffic to Xray (TPROXY);
   // the embedded relay always goes through Xray and ignores it.
   routeThroughXray: z.boolean().default(false).optional(),

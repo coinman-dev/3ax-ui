@@ -212,19 +212,26 @@ Endpoint = your-server:443
 PersistentKeepalive = 25
 ```
 
-A client with both an IPv4 and an IPv6 address gets one `Address` line per
-address, IPv6 first and IPv4 last:
+A client with both an IPv4 and an IPv6 address gets them on one `Address`
+line, which is what phones, routers and most apps expect:
+
+```ini
+Address = 10.8.1.2/32, 2001:db8::2/128
+```
+
+The AmneziaVPN app on Linux and macOS cannot read that line: it connects but
+passes no traffic. For those clients turn on **Separate Address lines** in the
+inbound. Every address then gets its own line, IPv6 first and IPv4 last:
 
 ```ini
 Address = 2001:db8::2/128
 Address = 10.8.1.2/32
 ```
 
-The AmneziaVPN app keeps only the last `Address` line on import, and its Linux
-and macOS versions read it as a single IPv4 address. A comma-separated list
-there connects but passes no traffic. With IPv4 last, the app connects on every
-platform but uses IPv4 only. `awg-quick` and other wg-quick style clients read
-every line and keep both addresses.
+AmneziaVPN keeps only the last `Address` line on import, so with this setting
+it connects on every platform but uses IPv4 only, and so does any other client
+that reads a single line. The setting applies to the whole inbound: give
+AmneziaVPN desktop clients their own inbound if the rest need IPv6.
 
 ## Multi-node (sub-nodes)
 

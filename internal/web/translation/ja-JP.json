@@ -2254,6 +2254,8 @@
         "ipv6SubnetHint": "例: fd86:ea04:1115::/64。IPv6 を有効にする場合は必須です。カーネルモードではこのサーバーにルーティングされたパブリックプレフィックスを指定してください。各クライアントは NAT なしの本物のパブリック IPv6 アドレスを得ます。",
         "ipv6ExternalInterface": "IPv6外部NIC",
         "ipv6ExternalInterfaceHint": "IPv6 プレフィックスを持つホストの NIC。組み込みスタックは各クライアントのアドレスをここに割り当て、カーネルモードはそのアドレスの近隣探索に応答します。空欄の場合は外部インターフェースを使用します。",
+        "axSeparateAddressLines": "アドレスを行ごとに分ける",
+        "axSeparateAddressLinesHint": "クライアントの各アドレスを個別の Address 行に書き込み、IPv4 を最後にします。Linux または macOS の AmneziaVPN アプリを使う場合のみ有効にしてください。その場合は IPv4 のみで接続します。他のアプリやルーターが IPv6 を取得するには、すべてのアドレスを 1 行にまとめる必要があります。",
         "obfuscation": "難読化パラメータ",
         "regenerateObfuscation": "再生成",
         "axPlainWireguard": "オフにする（通常の WireGuard）",

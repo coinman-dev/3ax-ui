@@ -4651,6 +4651,10 @@
           "secondaryDns": {
             "type": "string"
           },
+          "separateAddressLines": {
+            "description": "SeparateAddressLines writes a client's addresses one per Address line, IPv4 last, for\nAmneziaVPN on Linux/macOS; every other importer needs the single comma list (#3).",
+            "type": "boolean"
+          },
           "subnetCidr": {
             "type": "integer"
           },

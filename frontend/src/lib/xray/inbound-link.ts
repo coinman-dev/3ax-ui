@@ -1084,13 +1084,13 @@ function amneziaWGHLine(key: string, value: string | undefined, fallback: string
   return `${key} = ${value && value.trim() !== '' ? value : fallback}`;
 }
 
-// The AmneziaVPN importer keeps only the last Address line and its Linux/macOS daemon
-// reads it as one IPv4 subnet, so every address gets its own line with IPv4 last.
-export function amneziaWGAddressLines(addresses: readonly string[]): string[] {
+// separate is for AmneziaVPN on Linux/macOS, which keeps only the last Address line and reads
+// it as one IPv4 subnet; every other importer needs the single comma list to get IPv6 (#3).
+export function amneziaWGAddressLines(addresses: readonly string[], separate = false): string[] {
   const list = addresses.map((a) => a.trim()).filter((a) => a !== '');
-  if (list.length === 0) return ['Address = '];
   const v6 = list.filter((a) => a.includes(':'));
   const v4 = list.filter((a) => !a.includes(':'));
+  if (!separate || list.length === 0) return [`Address = ${[...v4, ...v6].join(', ')}`];
   return [...v6, ...v4].map((a) => `Address = ${a}`);
 }
 
@@ -1161,7 +1161,7 @@ export function genAmneziaWGConfig(input: GenAmneziaWGLinkInput): string {
   const lines = [
     '[Interface]',
     `PrivateKey = ${client.privateKey ?? ''}`,
-    ...amneziaWGAddressLines(client.allowedIPs ?? []),
+    ...amneziaWGAddressLines(client.allowedIPs ?? [], server.separateAddressLines),
   ];
   const dns = [server.primaryDns, server.secondaryDns].filter((v) => !!v && v.trim() !== '');
   if (dns.length > 0) lines.push(`DNS = ${dns.join(', ')}`);

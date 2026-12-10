@@ -1152,6 +1152,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "s3": 0,
     "s4": 0,
     "secondaryDns": "",
+    "separateAddressLines": false,
     "subnetCidr": 0,
     "subnetIp": ""
   },

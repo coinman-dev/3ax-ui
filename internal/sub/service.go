@@ -1157,24 +1157,31 @@ func amneziaWGHeaderOrDefault(value, fallback string) string {
 	return value
 }
 
-// amneziaWGAddressLines mirrors the frontend's: the AmneziaVPN importer keeps only the last
-// Address line and its Linux/macOS daemon reads it as one IPv4 subnet, so IPv4 goes last.
-func amneziaWGAddressLines(allowedIPs []string) []string {
+// amneziaWGAddressLines mirrors the frontend's. separate is for AmneziaVPN on Linux/macOS, which
+// keeps only the last Address line and reads it as one IPv4 subnet, so IPv4 goes last there.
+func amneziaWGAddressLines(allowedIPs []string, separate bool) []string {
 	var v6, v4 []string
 	for _, ip := range allowedIPs {
 		ip = strings.TrimSpace(ip)
 		switch {
 		case ip == "":
 		case strings.Contains(ip, ":"):
-			v6 = append(v6, "Address = "+ip)
+			v6 = append(v6, ip)
 		default:
-			v4 = append(v4, "Address = "+ip)
+			v4 = append(v4, ip)
 		}
 	}
-	if len(v6)+len(v4) == 0 {
+	if !separate {
+		return []string{"Address = " + strings.Join(append(v4, v6...), ", ")}
+	}
+	lines := make([]string, 0, len(v6)+len(v4))
+	for _, ip := range append(v6, v4...) {
+		lines = append(lines, "Address = "+ip)
+	}
+	if len(lines) == 0 {
 		return []string{"Address = "}
 	}
-	return append(v6, v4...)
+	return lines
 }
 
 // amneziaWGObfuscationLines are the [Interface] keys an AmneziaWG client must share with the server.
@@ -1231,7 +1238,7 @@ func amneziaWGObfuscationLines(server *amneziawg.ServerSettings) []string {
 // conditionals) -- this is the payload wrapped into vpn:// links below.
 func amneziaWGConfigText(server *amneziawg.ServerSettings, client *model.Client, host string, port int, remark string) string {
 	lines := []string{"[Interface]", "PrivateKey = " + client.PrivateKey}
-	lines = append(lines, amneziaWGAddressLines(client.AllowedIPs)...)
+	lines = append(lines, amneziaWGAddressLines(client.AllowedIPs, server.SeparateAddressLines)...)
 
 	var dns []string
 	if server.PrimaryDNS != "" {

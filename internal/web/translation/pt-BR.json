@@ -2254,6 +2254,8 @@
         "ipv6SubnetHint": "ex.: fd86:ea04:1115::/64. Obrigatório quando o IPv6 está ativado. No modo kernel use um prefixo público roteado para este servidor: cada cliente recebe um endereço IPv6 público real, sem NAT.",
         "ipv6ExternalInterface": "Interface externa IPv6",
         "ipv6ExternalInterfaceHint": "Interface do host que contém o prefixo IPv6: a pilha integrada atribui nela o endereço de cada cliente e o modo kernel responde por eles na descoberta de vizinhos. Deixe vazio para usar a interface externa.",
+        "axSeparateAddressLines": "Endereços em linhas separadas",
+        "axSeparateAddressLinesHint": "Grava cada endereço do cliente em sua própria linha Address, com o IPv4 por último. Ative apenas para o aplicativo AmneziaVPN no Linux ou macOS: nesse caso ele se conecta somente por IPv4. Os outros aplicativos e roteadores precisam de todos os endereços em uma única linha para obter IPv6.",
         "obfuscation": "Parâmetros de ofuscação",
         "regenerateObfuscation": "Regenerar",
         "axPlainWireguard": "Desativar (WireGuard padrão)",

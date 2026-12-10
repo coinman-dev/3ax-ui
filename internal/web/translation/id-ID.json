@@ -2254,6 +2254,8 @@
         "ipv6SubnetHint": "mis. fd86:ea04:1115::/64. Wajib saat IPv6 diaktifkan. Dalam mode kernel gunakan prefiks publik yang dirutekan ke server ini: setiap klien mendapat alamat IPv6 publik asli, tanpa NAT.",
         "ipv6ExternalInterface": "NIC Eksternal IPv6",
         "ipv6ExternalInterfaceHint": "NIC host yang memegang prefiks IPv6: stack bawaan memasang alamat setiap klien di sana, mode kernel menjawab neighbor discovery untuknya. Kosongkan untuk memakai Antarmuka Eksternal.",
+        "axSeparateAddressLines": "Alamat di baris terpisah",
+        "axSeparateAddressLinesHint": "Menulis setiap alamat klien pada baris Address tersendiri, dengan IPv4 di akhir. Aktifkan hanya untuk aplikasi AmneziaVPN di Linux atau macOS: aplikasi itu lalu terhubung lewat IPv4 saja. Aplikasi dan router lain memerlukan semua alamat dalam satu baris untuk mendapatkan IPv6.",
         "obfuscation": "Parameter obfuskasi",
         "regenerateObfuscation": "Buat ulang",
         "axPlainWireguard": "Matikan (WireGuard biasa)",

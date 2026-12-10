@@ -1052,6 +1052,7 @@ export interface ServerSettings {
   s3: number;
   s4: number;
   secondaryDns: string;
+  separateAddressLines?: boolean;
   subnetCidr: number;
   subnetIp: string;
 }

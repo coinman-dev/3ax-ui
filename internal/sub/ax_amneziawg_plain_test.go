@@ -17,7 +17,7 @@ func TestAmneziaWGConfigTextWithoutObfuscationIsPlainWireGuard(t *testing.T) {
 		Jmin: 40, Jmax: 70, H1: "1", H2: " 2 ", H3: "3-3",
 	}
 	want := strings.Join([]string{
-		"[Interface]", "PrivateKey = clientPriv", "Address = 2001:db8::2/128", "Address = 10.66.66.2/32",
+		"[Interface]", "PrivateKey = clientPriv", "Address = 10.66.66.2/32, 2001:db8::2/128",
 		"DNS = 8.8.8.8", "MTU = 1420", "", "# peer", "[Peer]", "PublicKey = serverPub",
 		"AllowedIPs = 0.0.0.0/0, ::/0", "Endpoint = 203.0.113.7:51820", "PersistentKeepalive = 15",
 	}, "\n")

@@ -147,6 +147,10 @@ type ServerSettings struct {
 	IPv6Subnet            string `json:"ipv6Subnet,omitempty"`
 	IPv6ExternalInterface string `json:"ipv6ExternalInterface,omitempty"`
 
+	// SeparateAddressLines writes a client's addresses one per Address line, IPv4 last, for
+	// AmneziaVPN on Linux/macOS; every other importer needs the single comma list (#3).
+	SeparateAddressLines bool `json:"separateAddressLines,omitempty"`
+
 	RouteThroughXray bool `json:"routeThroughXray,omitempty"`
 
 	// KernelMode runs this inbound on the AmneziaWG kernel module (internal/amneziawgkern)

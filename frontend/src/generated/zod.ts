@@ -1117,6 +1117,7 @@ export const ServerSettingsSchema = z.object({
   s3: z.number().int(),
   s4: z.number().int(),
   secondaryDns: z.string(),
+  separateAddressLines: z.boolean().optional(),
   subnetCidr: z.number().int(),
   subnetIp: z.string(),
 });

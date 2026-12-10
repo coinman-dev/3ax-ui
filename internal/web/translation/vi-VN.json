@@ -2254,6 +2254,8 @@
         "ipv6SubnetHint": "vd: fd86:ea04:1115::/64. Bắt buộc khi bật IPv6. Ở chế độ kernel hãy dùng một prefix công khai được định tuyến tới máy chủ này: mỗi client nhận một địa chỉ IPv6 công khai thật, không NAT.",
         "ipv6ExternalInterface": "Card mạng ngoài IPv6",
         "ipv6ExternalInterfaceHint": "Card mạng của máy chủ giữ prefix IPv6: ngăn xếp tích hợp gán địa chỉ của từng client lên đó, chế độ kernel trả lời neighbor discovery cho chúng. Để trống để dùng Giao diện ngoài.",
+        "axSeparateAddressLines": "Địa chỉ trên các dòng riêng",
+        "axSeparateAddressLinesHint": "Ghi mỗi địa chỉ của máy khách trên một dòng Address riêng, IPv4 ở cuối. Chỉ bật cho ứng dụng AmneziaVPN trên Linux hoặc macOS: khi đó ứng dụng chỉ kết nối qua IPv4. Các ứng dụng và bộ định tuyến khác cần mọi địa chỉ trên cùng một dòng để có IPv6.",
         "obfuscation": "Tham số làm rối (obfuscation)",
         "regenerateObfuscation": "Tạo lại",
         "axPlainWireguard": "Tắt (WireGuard thường)",

@@ -638,20 +638,23 @@ func TestMatchingClients_TunnelMetadataStaysNormalized(t *testing.T) {
 	}
 }
 
-// The AmneziaVPN importer keeps only the last Address line, and its Linux/macOS daemon parses
-// that as one IPv4 subnet: a comma list or a trailing IPv6 line connects with no traffic.
+// Phones, routers and AmneziaWG apps keep one Address line, so a dual-stack client needs the
+// comma list to get IPv6 (#3); AmneziaVPN's Linux/macOS daemon needs separate lines, IPv4 last.
 func TestAmneziaWGConfigTextAddressLines(t *testing.T) {
-	server := &amneziawg.ServerSettings{PublicKey: "serverPub", MTU: 1420}
-	want := []string{"Address = 2001:db8::2/128", "Address = 10.66.66.2/32"}
-
 	for _, tc := range []struct {
 		name       string
+		server     amneziawg.ServerSettings
 		allowedIPs []string
+		want       []string
 	}{
-		{"IPv4 stored first", []string{"10.66.66.2/32", "2001:db8::2/128"}},
-		{"IPv6 stored first", []string{"2001:db8::2/128", "10.66.66.2/32"}},
+		{"one line, IPv4 stored first", amneziawg.ServerSettings{}, []string{"10.66.66.2/32", "2001:db8::2/128"}, []string{"Address = 10.66.66.2/32, 2001:db8::2/128"}},
+		{"one line, IPv6 stored first", amneziawg.ServerSettings{}, []string{"2001:db8::2/128", "10.66.66.2/32"}, []string{"Address = 10.66.66.2/32, 2001:db8::2/128"}},
+		{"separate lines, IPv4 stored first", amneziawg.ServerSettings{SeparateAddressLines: true}, []string{"10.66.66.2/32", "2001:db8::2/128"}, []string{"Address = 2001:db8::2/128", "Address = 10.66.66.2/32"}},
+		{"separate lines, IPv6 stored first", amneziawg.ServerSettings{SeparateAddressLines: true}, []string{"2001:db8::2/128", "10.66.66.2/32"}, []string{"Address = 2001:db8::2/128", "Address = 10.66.66.2/32"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			server, want := &tc.server, tc.want
+			server.PublicKey, server.MTU = "serverPub", 1420
 			client := &model.Client{PrivateKey: "clientPriv", AllowedIPs: tc.allowedIPs}
 			conf := amneziaWGConfigText(server, client, "203.0.113.7", 51820, "remark")
 			var got []string

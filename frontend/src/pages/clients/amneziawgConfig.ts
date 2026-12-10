@@ -102,7 +102,7 @@ export function buildAmneziaWGClientConfig(
   const lines = [
     '[Interface]',
     `PrivateKey = ${privateKey}`,
-    ...amneziaWGAddressLines(address.split(',')),
+    ...amneziaWGAddressLines(address.split(','), server?.separateAddressLines),
   ];
   if (dnsParts.length > 0) lines.push(`DNS = ${dnsParts.join(', ')}`);
   lines.push(`MTU = ${effectiveMtu(server?.mtu, server?.s4)}`);

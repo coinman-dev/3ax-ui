@@ -77,6 +77,7 @@ export const AwgServerOptionSchema = z
     mtu: z.number().optional(),
     primaryDns: z.string().optional(),
     secondaryDns: z.string().optional(),
+    separateAddressLines: z.boolean().optional(),
     jc: z.number().optional(),
     jmin: z.number().optional(),
     jmax: z.number().optional(),

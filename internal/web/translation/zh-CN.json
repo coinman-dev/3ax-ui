@@ -2254,6 +2254,8 @@
         "ipv6SubnetHint": "例如 fd86:ea04:1115::/64。启用 IPv6 时必填。内核模式下请使用路由到本服务器的公网前缀：每个客户端都会获得真实的公网 IPv6 地址，无需 NAT。",
         "ipv6ExternalInterface": "IPv6 外部网卡",
         "ipv6ExternalInterfaceHint": "持有 IPv6 前缀的主机网卡：内置协议栈会把每个客户端的地址挂到该网卡上，内核模式则为这些地址响应邻居发现。留空则使用外部接口。",
+        "axSeparateAddressLines": "地址分行写入",
+        "axSeparateAddressLinesHint": "将客户端的每个地址单独写成一行 Address，IPv4 放在最后。仅在使用 Linux 或 macOS 上的 AmneziaVPN 应用时开启：此时它只通过 IPv4 连接。其他应用和路由器需要所有地址写在同一行才能获得 IPv6。",
         "obfuscation": "混淆参数",
         "regenerateObfuscation": "重新生成",
         "axPlainWireguard": "关闭（普通 WireGuard）",

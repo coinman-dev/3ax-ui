@@ -56,8 +56,7 @@ function configs(server: Server): string[] {
 const EXPECTED = [
   '[Interface]',
   'PrivateKey = clientPriv',
-  'Address = 2001:db8::2/128',
-  'Address = 10.66.66.2/32',
+  'Address = 10.66.66.2/32, 2001:db8::2/128',
   'DNS = 8.8.8.8',
   'MTU = 1420',
   '[Peer]',
