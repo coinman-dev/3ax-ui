@@ -57,10 +57,7 @@ describe('Separate Address lines switch in the AmneziaWG inbound form', () => {
     fireEvent.click(item!.querySelector('button[role="switch"]')!);
     await waitFor(() => {
       const current = JSON.parse(screen.getByTestId('server').textContent ?? '') as Server;
-      expect(addressLines(current)).toEqual([
-        'Address = 2001:db8::2/128',
-        'Address = 10.8.1.2/32',
-      ]);
+      expect(addressLines(current)).toEqual(['Address = 2001:db8::2/128', 'Address = 10.8.1.2/32']);
     });
   });
 });
