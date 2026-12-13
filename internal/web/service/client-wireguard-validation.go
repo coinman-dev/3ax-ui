@@ -30,7 +30,7 @@ func prepareWireguardDeviceAddresses(client *model.Client, inbound *model.Inboun
 	}
 	for i := range client.WireguardDevices {
 		for _, address := range client.WireguardDevices[i].AllowedIPs {
-			if !prefix.Contains(wireguardHostAddr(address)) {
+			if !wireguardDeviceAddressFits(inbound.Settings, prefix, address) {
 				client.WireguardDevices[i].AllowedIPs = nil
 				break
 			}
@@ -138,7 +138,9 @@ func validateWireguardDevices(settings string, existing []model.Client, client *
 			if err != nil {
 				return err
 			}
-			device.AllowedIPs = []string{address}
+			if device.AllowedIPs, err = withWireguardIPv6(settings, used, address); err != nil {
+				return err
+			}
 		}
 		addresses, err := normalizeWireguardAllowedIPs(device.AllowedIPs)
 		if err != nil || len(addresses) == 0 {

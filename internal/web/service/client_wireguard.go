@@ -288,7 +288,6 @@ func defaultWireguardClients(settingsJSON string, existing, clients []model.Clie
 	if base == "" {
 		base = wireguardAllocationBase(used, defaultWireguardBase)
 	}
-	v6Base := wireguardIPv6Base(settingsJSON)
 	for addr := range crossInboundUsed {
 		used = append(used, addr)
 	}
@@ -313,13 +312,8 @@ func defaultWireguardClients(settingsJSON string, existing, clients []model.Clie
 			if err != nil {
 				return err
 			}
-			c.AllowedIPs = []string{addr}
-			if v6Base != "" {
-				addr6, err := allocateWireguardAddress(used, v6Base, false)
-				if err != nil {
-					return err
-				}
-				c.AllowedIPs = append(c.AllowedIPs, addr6)
+			if c.AllowedIPs, err = withWireguardIPv6(settingsJSON, used, addr); err != nil {
+				return err
 			}
 		} else {
 			normalized, err := normalizeWireguardAllowedIPs(c.AllowedIPs)
