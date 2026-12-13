@@ -8,7 +8,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
-// A 3AX-UI 2.x node is built on upstream 3.11+, so the upstream-numbered
+// A 3AX-UI 2.x node is built on upstream 3.12+, so the upstream-numbered
 // first-release gate must not refuse it, while real old upstream nodes still are.
 func TestCheckNodeCanHostProtocol_3AXVersions(t *testing.T) {
 	setupConflictDB(t)
@@ -45,11 +45,11 @@ func TestCheckNodeCanHostProtocol_3AXVersions(t *testing.T) {
 
 func TestUpstreamComparableVersion(t *testing.T) {
 	tests := []struct{ in, want string }{
-		{"2.0.0", "3.11.0"},
-		{"v2.0.0", "3.11.0"},
-		{"2.4.2", "3.11.0"},
-		{"2.0.0-beta.1", "3.11.0"},
-		{"v2.1.0-rc.2", "3.11.0"},
+		{"2.0.0", "3.12.0"},
+		{"v2.0.0", "3.12.0"},
+		{"2.4.2", "3.12.0"},
+		{"2.0.0-beta.1", "3.12.0"},
+		{"v2.1.0-rc.2", "3.12.0"},
 		{"1.9.0-beta.1", "1.9.0-beta.1"},
 		{"v3.9.1", "v3.9.1"},
 		{"dev+1d1128cf", "dev+1d1128cf"},

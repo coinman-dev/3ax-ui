@@ -35,7 +35,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/coinman-dev/3ax-ui/main/instal
 
 ## Зачем эта панель?
 
-**3AX-UI 2.x построена на 3x-ui 3.11.0.** Здесь есть всё, что есть в оригинале: VLESS, VMess, Trojan, Shadowsocks, AmneziaWG 3.1, MTProto, TUIC, общие клиенты для нескольких подключений, ноды, хосты, подписки, PostgreSQL, боты Telegram и Discord. В версиях 1.x были свои AmneziaWG, WireGuard и MTProto; 2.x использует реализацию оригинала и добавляет то, чего в ней нет:
+**3AX-UI 2.x построена на 3x-ui 3.12.0.** Здесь есть всё, что есть в оригинале: VLESS, VMess, Trojan, Shadowsocks, AmneziaWG 3.1, MTProto, TUIC, общие клиенты для нескольких подключений, ноды, хосты, подписки, PostgreSQL, боты Telegram и Discord. В версиях 1.x были свои AmneziaWG, WireGuard и MTProto; 2.x использует реализацию оригинала и добавляет то, чего в ней нет:
 
 - **nginx на порту 443** с сайтом-обложкой;
 - **публичный IPv6, проброс портов и маршрут через Xray для AmneziaWG в режиме ядра**;

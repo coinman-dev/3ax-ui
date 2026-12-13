@@ -454,7 +454,7 @@ func (s *NginxService) Plan(in NginxSettings) NginxPlan {
 			plan.Changes = append(plan.Changes, NginxChange{
 				Kind: "move", Subject: ib.Remark,
 				From: fmt.Sprintf("127.0.0.1:%d", ib.Port),
-				To:   listenLabel(snap.Listen, snap.Port),
+				To:   nginxListenAddress(snap.Listen, snap.Port),
 			})
 			plan.Changes = append(plan.Changes, NginxChange{
 				Kind: "links", Subject: ib.Remark,
@@ -505,7 +505,7 @@ func (s *NginxService) Plan(in NginxSettings) NginxPlan {
 			}
 			plan.Changes = append(plan.Changes, NginxChange{
 				Kind: "move", Subject: r.Remark,
-				From: listenLabel(ib.Listen, ib.Port),
+				From: nginxListenAddress(ib.Listen, ib.Port),
 				To:   fmt.Sprintf("127.0.0.1:%d", r.Port),
 			})
 		}
@@ -695,7 +695,7 @@ func (s *NginxService) ownSubAddress() string {
 	return fmt.Sprintf("%s://%s:%d", scheme, domain, port)
 }
 
-func listenLabel(listen string, port int) string {
+func nginxListenAddress(listen string, port int) string {
 	if listen == "" {
 		listen = "0.0.0.0"
 	}

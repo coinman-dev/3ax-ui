@@ -52,6 +52,8 @@ const errBodyDiagBytes = 8 << 10 // 8 KiB
 // errRemoteResponseTooLarge is returned when a node response exceeds the cap.
 var errRemoteResponseTooLarge = errors.New("remote response exceeds size limit")
 
+var errRemoteInboundNotFound = errors.New("remote inbound not found")
+
 // readCappedBody reads all of r but rejects bodies larger than limit, returning
 // errRemoteResponseTooLarge. It reads at most limit+1 bytes so a body of exactly
 // limit is accepted and the first oversize byte is detected without buffering
@@ -73,6 +75,13 @@ type envelope struct {
 	Obj     json.RawMessage `json:"obj"`
 }
 
+type remoteHTTPError struct {
+	code int
+	err  error
+}
+
+func (e *remoteHTTPError) Error() string { return e.err.Error() }
+
 // remoteAPIError is a node-panel envelope failure (HTTP 200, success=false),
 // distinct from transport/HTTP-status errors so callers can trust its message.
 type remoteAPIError struct{ msg string }
@@ -92,11 +101,17 @@ type Remote struct {
 	// supportsZstd is learned from the node's X-3x-Node-Caps response header; once
 	// seen, config pushes to this node are zstd-compressed. Old nodes never set
 	// it, so they keep receiving plain bodies (mixed-version safe).
-	supportsZstd bool
-	// capsSeen tells a node that advertised no AmneziaWG kernel support apart
-	// from one this Remote has not heard from yet.
-	capsSeen          bool
-	supportsAWGKernel bool
+	supportsZstd             bool
+	snapshotGate             chan struct{}
+	snapshotCapsEpoch        uint64
+	snapshotSeenCapsEpoch    uint64
+	snapshotRevision         string
+	snapshotGeneration       uint64
+	snapshotUnsupportedUntil time.Time
+	snapshotStructure        *NodeSnapshotStructure
+	snapshotClients          map[int]snapshotClientIdentity
+	// nodeCaps is nil until the first response, even if that response advertises no capabilities.
+	nodeCaps []string
 
 	// Per-node client honoring the TLS verify mode, built once and reused; a
 	// node config change drops the cached Remote so the next one rebuilds it.
@@ -119,6 +134,7 @@ type RemoteInboundOption struct {
 func NewRemote(n *model.Node, r NodeEgressResolver) *Remote {
 	return &Remote{
 		node:           n,
+		snapshotGate:   make(chan struct{}, 1),
 		remoteIDByTag:  make(map[string]int),
 		adoptedAliases: make(map[string]string),
 		pushedFP:       make(map[string]string),
@@ -140,8 +156,10 @@ func (r *Remote) recordCaps(h http.Header) {
 	caps := strings.Split(h.Get(wirecodec.CapsHeader), ",")
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.capsSeen = true
-	r.supportsAWGKernel = slices.Contains(caps, wirecodec.CapAmneziaWGKernel)
+	if slices.Contains(caps, wirecodec.CapTrafficSnapshot) != slices.Contains(r.nodeCaps, wirecodec.CapTrafficSnapshot) {
+		r.snapshotCapsEpoch++
+	}
+	r.nodeCaps = caps
 	if slices.Contains(caps, wirecodec.CapZstd) {
 		r.supportsZstd = true
 	}
@@ -157,19 +175,102 @@ func (r *Remote) requireAmneziaWGKernel(ctx context.Context, ib *model.Inbound) 
 	if err := json.Unmarshal([]byte(ib.Settings), &settings); err != nil || settings.Server == nil || !settings.Server.KernelMode {
 		return nil
 	}
+	supported, err := r.nodeSupports(ctx, wirecodec.CapAmneziaWGKernel)
+	if err != nil {
+		return err
+	}
+	if !supported {
+		return fmt.Errorf("node %s does not support AmneziaWG kernel mode; upgrade its panel or switch the inbound to the embedded datapath", r.node.Name)
+	}
+	return nil
+}
+
+func (r *Remote) nodeSupports(ctx context.Context, capability string) (bool, error) {
 	r.mu.RLock()
-	seen := r.capsSeen
+	caps := r.nodeCaps
 	r.mu.RUnlock()
-	if !seen {
+	if caps == nil {
 		if err := r.refreshRemoteIDs(ctx); err != nil {
+			return false, err
+		}
+		r.mu.RLock()
+		caps = r.nodeCaps
+		r.mu.RUnlock()
+	}
+	return slices.Contains(caps, capability), nil
+}
+
+func (r *Remote) checkInboundCapabilities(ctx context.Context, ib *model.Inbound) error {
+	if err := r.requireAmneziaWGKernel(ctx, ib); err != nil {
+		return err
+	}
+	if inboundHasWireguardDevices(ib) {
+		if err := r.requireWireguardDevices(ctx); err != nil {
 			return err
 		}
 	}
-	r.mu.RLock()
-	supported := r.supportsAWGKernel
-	r.mu.RUnlock()
+	if !ib.PreservesClientTraffic() || !ib.HasTrafficResetSchedule() {
+		return nil
+	}
+	return r.requirePreserveClientTraffic(ctx)
+}
+
+func inboundHasWireguardDevices(ib *model.Inbound) bool {
+	if ib.Protocol != model.WireGuard {
+		return false
+	}
+	var settings struct {
+		Clients []struct {
+			WireguardDevices []json.RawMessage `json:"wireguardDevices"`
+		} `json:"clients"`
+	}
+	if json.Unmarshal([]byte(ib.Settings), &settings) != nil {
+		return false
+	}
+	for _, client := range settings.Clients {
+		if len(client.WireguardDevices) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// CheckWireguardDevices probes the current node build before the master stores a
+// client's first extra device; learned caps go stale across an upgrade or rollback.
+func (r *Remote) CheckWireguardDevices(ctx context.Context) error {
+	if _, err := r.do(ctx, http.MethodGet, "panel/api/server/status", nil); err != nil {
+		return fmt.Errorf("cannot verify WireGuard device support on node %s: %w", r.node.Name, err)
+	}
+	return r.requireWireguardDevices(ctx)
+}
+
+func (r *Remote) requireWireguardDevices(ctx context.Context) error {
+	supported, err := r.nodeSupports(ctx, wirecodec.CapWireguardDevices)
+	if err != nil {
+		return err
+	}
 	if !supported {
-		return fmt.Errorf("node %s does not support AmneziaWG kernel mode; upgrade its panel or switch the inbound to the embedded datapath", r.node.Name)
+		return fmt.Errorf("node %s does not support WireGuard client devices; upgrade its panel before adding devices", r.node.Name)
+	}
+	return nil
+}
+
+// CheckPreserveClientTraffic probes the current node build before the master
+// commits an opt-in. An upgrade or rollback can make previously learned caps stale.
+func (r *Remote) CheckPreserveClientTraffic(ctx context.Context) error {
+	if _, err := r.do(ctx, http.MethodGet, "panel/api/server/status", nil); err != nil {
+		return fmt.Errorf("cannot verify support for keeping client usage on node %s: %w", r.node.Name, err)
+	}
+	return r.requirePreserveClientTraffic(ctx)
+}
+
+func (r *Remote) requirePreserveClientTraffic(ctx context.Context) error {
+	supported, err := r.nodeSupports(ctx, wirecodec.CapPreserveClientTraffic)
+	if err != nil {
+		return err
+	}
+	if !supported {
+		return fmt.Errorf("node %s does not support inbound-only scheduled traffic resets; upgrade its panel before enabling this option", r.node.Name)
 	}
 	return nil
 }
@@ -293,7 +394,9 @@ func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelo
 		return nil, fmt.Errorf("%s %s: %w", method, path, err)
 	}
 	defer resp.Body.Close()
-	r.recordCaps(resp.Header)
+	if resp.StatusCode == http.StatusOK {
+		r.recordCaps(resp.Header)
+	}
 
 	// Validate status before reading a success payload: a non-OK response's
 	// body is never used beyond a short diagnostic, so don't let a node force us
@@ -303,9 +406,9 @@ func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelo
 		if msg := bytes.TrimSpace(snippet); len(msg) > 0 {
 			// %q quotes/escapes the untrusted node body so control characters or
 			// newlines in it can't garble or inject into the error/log output.
-			return nil, fmt.Errorf("%s %s: HTTP %d: %q", method, path, resp.StatusCode, msg)
+			return nil, &remoteHTTPError{code: resp.StatusCode, err: fmt.Errorf("%s %s: HTTP %d: %q", method, path, resp.StatusCode, msg)}
 		}
-		return nil, fmt.Errorf("%s %s: HTTP %d", method, path, resp.StatusCode)
+		return nil, &remoteHTTPError{code: resp.StatusCode, err: fmt.Errorf("%s %s: HTTP %d", method, path, resp.StatusCode)}
 	}
 
 	// Fast-fail on an honestly-declared oversize body; the LimitReader below is
@@ -344,7 +447,7 @@ func (r *Remote) resolveRemoteID(ctx context.Context, tag string) (int, error) {
 	if id, ok := r.cacheGetTag(tag); ok {
 		return id, nil
 	}
-	return 0, fmt.Errorf("remote inbound with tag %q not found on node %s", tag, r.node.Name)
+	return 0, fmt.Errorf("%w: tag %q on node %s", errRemoteInboundNotFound, tag, r.node.Name)
 }
 
 // nodeInboundTagPrefix is the central-panel alias for an inbound on nodeID.
@@ -469,7 +572,7 @@ func (r *Remote) refreshRemoteIDs(ctx context.Context) error {
 }
 
 func (r *Remote) AddInbound(ctx context.Context, ib *model.Inbound) error {
-	if err := r.requireAmneziaWGKernel(ctx, ib); err != nil {
+	if err := r.checkInboundCapabilities(ctx, ib); err != nil {
 		return err
 	}
 	payload := wireInbound(ib, r.node.Id)
@@ -492,9 +595,11 @@ func (r *Remote) AddInbound(ctx context.Context, ib *model.Inbound) error {
 
 func (r *Remote) DelInbound(ctx context.Context, ib *model.Inbound) error {
 	id, err := r.resolveRemoteID(ctx, ib.Tag)
-	if err != nil {
-		logger.Warning("remote DelInbound: tag", ib.Tag, "not found on", r.node.Name)
+	if errors.Is(err, errRemoteInboundNotFound) {
 		return nil
+	}
+	if err != nil {
+		return err
 	}
 	if _, err := r.do(ctx, http.MethodPost, "panel/api/inbounds/del/"+strconv.Itoa(id), nil); err != nil {
 		return err
@@ -505,10 +610,13 @@ func (r *Remote) DelInbound(ctx context.Context, ib *model.Inbound) error {
 
 func (r *Remote) UpdateInbound(ctx context.Context, oldIb, newIb *model.Inbound) error {
 	id, err := r.resolveRemoteID(ctx, oldIb.Tag)
-	if err != nil {
+	if errors.Is(err, errRemoteInboundNotFound) {
 		return r.AddInbound(ctx, newIb)
 	}
-	if err := r.requireAmneziaWGKernel(ctx, newIb); err != nil {
+	if err != nil {
+		return err
+	}
+	if err := r.checkInboundCapabilities(ctx, newIb); err != nil {
 		return err
 	}
 	payload := wireInbound(newIb, r.node.Id)
@@ -725,6 +833,11 @@ func (r *Remote) RestartXray(ctx context.Context) error {
 	return err
 }
 
+func (r *Remote) RestartPanel(ctx context.Context) error {
+	_, err := r.do(ctx, http.MethodPost, "panel/api/setting/restartPanel", nil)
+	return err
+}
+
 // UpdatePanel asks the node to run its own official self-updater (update.sh)
 // and restart onto the latest release. The node returns as soon as the job is
 // launched; the new version surfaces on the next heartbeat. When dev is true the
@@ -803,9 +916,10 @@ func (r *Remote) ResetInboundTraffic(ctx context.Context, ib *model.Inbound) err
 }
 
 type TrafficSnapshot struct {
-	Inbounds       []*model.Inbound
-	OnlineEmails   []string
-	ManagedAliases []string
+	StructuralRevision string
+	Inbounds           []*model.Inbound
+	OnlineEmails       []string
+	ManagedAliases     []string
 	// OnlineTree is the node's GUID-keyed online subtree (its own clients under
 	// its panelGuid plus every descendant under theirs). Preferred over the flat
 	// OnlineEmails so the master can attribute deeply nested clients to the real
@@ -837,7 +951,7 @@ func (r *Remote) FetchHostGroups(ctx context.Context) ([]*entity.HostGroup, erro
 	return groups, nil
 }
 
-func (r *Remote) FetchTrafficSnapshot(ctx context.Context) (*TrafficSnapshot, error) {
+func (r *Remote) fetchLegacyTrafficSnapshot(ctx context.Context) (*TrafficSnapshot, error) {
 	snap := &TrafficSnapshot{LastOnlineMap: map[string]int64{}}
 
 	envList, err := r.do(ctx, http.MethodGet, "panel/api/inbounds/list", nil)
@@ -928,6 +1042,7 @@ func wireInbound(ib *model.Inbound, remoteNodeID int) url.Values {
 	if ib.TrafficResetDay > 0 {
 		v.Set("trafficResetDay", strconv.Itoa(ib.TrafficResetDay))
 	}
+	v.Set("preserveClientTraffic", strconv.FormatBool(ib.PreservesClientTraffic()))
 	return v
 }
 

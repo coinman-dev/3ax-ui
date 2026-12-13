@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Dropdown, Modal, Space, Switch, Table, Tag, Tooltip } from 'antd';
 import type { BadgeProps } from 'antd';
@@ -15,6 +15,7 @@ import {
   InfoCircleOutlined,
   MoreOutlined,
   PlusOutlined,
+  ReloadOutlined,
   RightOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
@@ -22,6 +23,7 @@ import {
 } from '@ant-design/icons';
 
 import NodeHistoryPanel from './NodeHistoryPanel';
+import NodeNetworkSpeed from './NodeNetworkSpeed';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import { isPanelUpdateAvailable } from '@/lib/panel-version';
 import { activateOnKey } from '@/utils/a11y';
@@ -29,6 +31,7 @@ import './NodeList.css';
 
 interface NodeListProps {
   nodes: NodeRecord[];
+  nodesUpdatedAt?: number;
   loading?: boolean;
   isMobile?: boolean;
   latestVersion?: string;
@@ -42,10 +45,23 @@ interface NodeListProps {
   onToggleEnable: (node: NodeRecord, next: boolean) => void;
   onUpdateNode: (node: NodeRecord) => void;
   onUpdateSelected: () => void;
+  onRestart: (node: NodeRecord, target: 'xray' | 'panel') => void;
+  restartingIds?: ReadonlySet<number>;
 }
+
+const noRestarts: ReadonlySet<number> = new Set();
 
 function isUpdateEligible(n: NodeRecord): boolean {
   return !!n.enable && n.status === 'online';
+}
+
+// A node also serves clients on inbounds this panel does not sync; when it reports
+// more online than the synced count, both show as "synced / total".
+function onlineCounts(n: NodeRecord): { label: string; synced: number; total: number } | null {
+  const synced = n.onlineCount || 0;
+  const total = Math.max(n.onlineTotalCount || 0, synced);
+  if (!total) return null;
+  return { label: total > synced ? `${synced} / ${total}` : String(synced), synced, total };
 }
 
 interface NodeRow extends NodeRecord {
@@ -172,8 +188,30 @@ function useRelativeTime() {
   );
 }
 
+function OnlineTag({ node, compact }: { node: NodeRecord; compact?: boolean }) {
+  const { t } = useTranslation();
+  const counts = onlineCounts(node);
+  if (!counts) return null;
+  const tag = compact ? (
+    <Tag color="blue" className="client-count-tag" style={{ margin: 0, padding: '0 2px' }}>
+      {counts.label}
+    </Tag>
+  ) : (
+    <Tag color="blue">
+      {counts.label} {t('online')}
+    </Tag>
+  );
+  if (counts.total > counts.synced) {
+    const title = t('pages.nodes.onlineOnNode', { synced: counts.synced, total: counts.total });
+    return <Tooltip title={title}>{tag}</Tooltip>;
+  }
+  // The compact tag is a bare number, so it still needs to say what it counts.
+  return compact ? <Tooltip title={t('online')}>{tag}</Tooltip> : tag;
+}
+
 export default function NodeList({
   nodes,
+  nodesUpdatedAt,
   loading = false,
   isMobile = false,
   latestVersion = '',
@@ -187,13 +225,27 @@ export default function NodeList({
   onToggleEnable,
   onUpdateNode,
   onUpdateSelected,
+  onRestart,
+  restartingIds = noRestarts,
 }: NodeListProps) {
   const { t } = useTranslation();
   const relativeTime = useRelativeTime();
 
   const [showAddress, setShowAddress] = useState(false);
-  const [statsNode, setStatsNode] = useState<NodeRow | null>(null);
+  const [statsNodeId, setStatsNodeId] = useState<number | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
+
+  const restartItems = useCallback(
+    (node: NodeRecord) =>
+      (['xray', 'panel'] as const).map((target) => ({
+        key: `restart-${target}`,
+        icon: <ReloadOutlined aria-hidden />,
+        label: t(`pages.nodes.${target === 'xray' ? 'restartXray' : 'restartPanel'}`),
+        disabled: !node.enable || !!node.transitive || restartingIds.has(node.id),
+        onClick: () => onRestart(node, target),
+      })),
+    [t, onRestart, restartingIds],
+  );
 
   // Map a direct node's GUID to its display name so a transitive sub-node can show
   // which parent it is reached through (#4983); the master walks one level only.
@@ -238,6 +290,11 @@ export default function NodeList({
     }
     return ordered;
   }, [nodes]);
+
+  const statsNode =
+    statsNodeId === null
+      ? undefined
+      : dataSource.find((node) => !node.transitive && node.id === statsNodeId);
 
   function toggleExpanded(id: number) {
     setExpandedIds((prev) => {
@@ -299,6 +356,14 @@ export default function NodeList({
                   onClick={() => onEdit(record)}
                 />
               </Tooltip>
+              <Dropdown trigger={['click']} menu={{ items: restartItems(record) }}>
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<MoreOutlined aria-hidden />}
+                  aria-label={t('more')}
+                />
+              </Dropdown>
               <Tooltip title={t('delete')}>
                 <Button
                   type="text"
@@ -424,6 +489,13 @@ export default function NodeList({
         render: (_value, record) => formatPct(record.memPct),
       },
       {
+        title: t('pages.nodes.networkSpeed'),
+        key: 'networkSpeed',
+        align: 'center',
+        width: 125,
+        render: (_value, record) => <NodeNetworkSpeed node={record} receivedAt={nodesUpdatedAt} />,
+      },
+      {
         title: t('pages.nodes.xrayVersion'),
         dataIndex: 'xrayVersion',
         align: 'center',
@@ -503,17 +575,7 @@ export default function NodeList({
                 </Tag>
               </Tooltip>
             ) : null}
-            {record.onlineCount ? (
-              <Tooltip title={t('online')}>
-                <Tag
-                  color="blue"
-                  className="client-count-tag"
-                  style={{ margin: 0, padding: '0 2px' }}
-                >
-                  {record.onlineCount}
-                </Tag>
-              </Tooltip>
-            ) : null}
+            <OnlineTag node={record} compact />
           </Space>
         ),
       },
@@ -538,11 +600,13 @@ export default function NodeList({
       showAddress,
       relativeTime,
       latestVersion,
+      nodesUpdatedAt,
       onToggleEnable,
       onProbe,
       onEdit,
       onDelete,
       onUpdateNode,
+      restartItems,
       nameByGuid,
     ],
   );
@@ -658,8 +722,8 @@ export default function NodeList({
                             role="button"
                             tabIndex={0}
                             aria-label={t('info')}
-                            onClick={() => setStatsNode(record)}
-                            onKeyDown={activateOnKey(() => setStatsNode(record))}
+                            onClick={() => setStatsNodeId(record.id)}
+                            onKeyDown={activateOnKey(() => setStatsNodeId(record.id))}
                           />
                         </Tooltip>
                         <Switch
@@ -673,6 +737,7 @@ export default function NodeList({
                           placement="bottomRight"
                           menu={{
                             items: [
+                              ...restartItems(record),
                               {
                                 key: 'probe',
                                 label: (
@@ -746,7 +811,7 @@ export default function NodeList({
             width={360}
             centered
             title={statsNode?.name || ''}
-            onCancel={() => setStatsNode(null)}
+            onCancel={() => setStatsNodeId(null)}
           >
             {statsNode && (
               <div className="card-stats">
@@ -812,6 +877,10 @@ export default function NodeList({
                   <Tag>{formatPct(statsNode.memPct)}</Tag>
                 </div>
                 <div className="stat-row">
+                  <span className="stat-label">{t('pages.nodes.networkSpeed')}</span>
+                  <NodeNetworkSpeed node={statsNode} receivedAt={nodesUpdatedAt} />
+                </div>
+                <div className="stat-row">
                   <span className="stat-label">{t('pages.nodes.xrayVersion')}</span>
                   <Tag>{statsNode.xrayVersion || '-'}</Tag>
                 </div>
@@ -858,11 +927,7 @@ export default function NodeList({
                       {statsNode.depletedCount} {t('depleted')}
                     </Tag>
                   ) : null}
-                  {statsNode.onlineCount ? (
-                    <Tag color="blue">
-                      {statsNode.onlineCount} {t('online')}
-                    </Tag>
-                  ) : null}
+                  <OnlineTag node={statsNode} />
                 </div>
                 <div className="stat-row">
                   <span className="stat-label">{t('pages.nodes.lastHeartbeat')}</span>

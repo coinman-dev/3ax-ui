@@ -29,20 +29,20 @@ func TestAmneziawgStatusVersionFollowsTheEngineInUse(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		inbounds []model.Inbound
-		want     axAmneziawgStatus
+		want     AxAmneziawgStatus
 	}{
 		{"no AmneziaWG inbound", []model.Inbound{
 			{Tag: "vless", Enable: true, Port: 40001, Protocol: model.VLESS, Settings: `{"clients":[]}`},
-		}, axAmneziawgStatus{}},
+		}, AxAmneziawgStatus{}},
 		{"a kernel-mode inbound reports the module", []model.Inbound{
 			{Tag: "awg-kernel", Enable: true, Port: 40002, Protocol: model.AmneziaWG, Settings: kernel},
 			{Tag: "awg-embedded", Enable: true, Port: 40003, Protocol: model.AmneziaWG, Settings: embedded},
 			{Tag: "awg-off", Enable: false, Port: 40004, Protocol: model.AmneziaWG, Settings: kernel},
 			{Tag: "awg-node", Enable: true, Port: 40005, Protocol: model.AmneziaWG, Settings: kernel, NodeID: &nodeID},
-		}, axAmneziawgStatus{Configured: 2, Version: "3.1.20260812"}},
+		}, AxAmneziawgStatus{Configured: 2, Version: "3.1.20260812"}},
 		{"embedded only reports the built-in engine", []model.Inbound{
 			{Tag: "awg-embedded", Enable: true, Port: 40003, Protocol: model.AmneziaWG, Settings: embedded},
-		}, axAmneziawgStatus{Configured: 1, Version: "3.1.20260828"}},
+		}, AxAmneziawgStatus{Configured: 1, Version: "3.1.20260828"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
@@ -64,7 +64,7 @@ func TestAmneziawgStatusVersionFollowsTheEngineInUse(t *testing.T) {
 func TestStatusCarriesBothAmneziaWGViews(t *testing.T) {
 	var st Status
 	st.AmneziaWG.Configured = true
-	st.Awg = axAmneziawgStatus{Configured: 1, Running: 1, Version: "3.1.20260812"}
+	st.Awg = AxAmneziawgStatus{Configured: 1, Running: 1, Version: "3.1.20260812"}
 	raw, err := json.Marshal(&st)
 	if err != nil {
 		t.Fatal(err)
