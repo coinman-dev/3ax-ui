@@ -1,5 +1,6 @@
 import { Base64, Wireguard } from '@/utils';
 import { effectiveMtu } from '@/lib/xray/amneziawg-obfuscation';
+import { isPlainWireguard, keepAliveRangeMinimum } from '@/lib/xray/ax-awg-plain';
 import { AmneziaWGKeepAliveRangeSchema } from '@/schemas/primitives/keepalive';
 
 import type { Inbound } from '@/schemas/api/inbound';
@@ -14,6 +15,7 @@ import type { ExternalProxyEntry } from '@/schemas/protocols/stream/external-pro
 import type { FinalMaskStreamSettings } from '@/schemas/protocols/stream/finalmask';
 import type { XHttpStreamSettings } from '@/schemas/protocols/stream/xhttp';
 
+import { resolveXmuxExclusivity } from './stream-wire-normalize';
 import { parseGeckoPacketSize } from '@/lib/xray/forms/transport/FinalMaskForm';
 import { UTLS_FINGERPRINT } from '@/schemas/primitives';
 import { hasWgQuickHook, joinConfLines } from './conf-lines';
@@ -87,12 +89,14 @@ function buildXhttpExtra(xhttp: XHttpStreamSettings | undefined): Record<string,
     'uplinkDataPlacement',
     'uplinkDataKey',
     'scMaxEachPostBytes',
+    'scMinPostsIntervalMs',
   ] as const;
   // Values matching xray-core's own defaults stay off the wire — old panels
   // seeded them into every config and the literal values are a DPI
   // fingerprint (#5141). Mirrors the sub service's filter.
   const coreDefaults: Partial<Record<(typeof stringFields)[number], string>> = {
     scMaxEachPostBytes: '1000000',
+    scMinPostsIntervalMs: '30',
   };
   for (const k of stringFields) {
     const v = xhttp[k];
@@ -106,6 +110,17 @@ function buildXhttpExtra(xhttp: XHttpStreamSettings | undefined): Record<string,
   }
   if (typeof extra.sessionIDKey === 'string') {
     extra.sessionKey = extra.sessionIDKey;
+  }
+
+  if (xhttp.xmux && Object.keys(xhttp.xmux).length > 0) {
+    extra.xmux = resolveXmuxExclusivity(xhttp.xmux);
+  }
+  if (xhttp.downloadSettings && Object.keys(xhttp.downloadSettings).length > 0) {
+    extra.downloadSettings = xhttp.downloadSettings;
+  }
+  if (xhttp.noGRPCHeader) extra.noGRPCHeader = true;
+  if (xhttp.uplinkChunkSize && xhttp.uplinkChunkSize !== '0') {
+    extra.uplinkChunkSize = xhttp.uplinkChunkSize;
   }
 
   // Headers on the wire are a record; emit them as a map upstream's
@@ -1005,6 +1020,7 @@ export interface GenWireguardLinkInput {
   port: number;
   remark?: string;
   peerIndex: number;
+  finalmask?: FinalMaskStreamSettings;
 }
 
 // Wireguard share link: wireguard://<peerPrivKey>@<host>:<port>
@@ -1029,6 +1045,7 @@ export function genWireguardLink(input: GenWireguardLinkInput): string {
   if (typeof settings.mtu === 'number' && settings.mtu > 0) {
     url.searchParams.set('mtu', String(settings.mtu));
   }
+  applyFinalMaskToParams(input.finalmask, url.searchParams);
 
   url.hash = encodeURIComponent(remark);
   return url.toString();
@@ -1083,13 +1100,13 @@ function amneziaWGHLine(key: string, value: string | undefined, fallback: string
   return `${key} = ${value && value.trim() !== '' ? value : fallback}`;
 }
 
-// The AmneziaVPN importer keeps only the last Address line and its Linux/macOS daemon
-// reads it as one IPv4 subnet, so every address gets its own line with IPv4 last.
-export function amneziaWGAddressLines(addresses: readonly string[]): string[] {
+// separate is for AmneziaVPN on Linux/macOS, which keeps only the last Address line and reads
+// it as one IPv4 subnet; every other importer needs the single comma list to get IPv6 (#3).
+export function amneziaWGAddressLines(addresses: readonly string[], separate = false): string[] {
   const list = addresses.map((a) => a.trim()).filter((a) => a !== '');
-  if (list.length === 0) return ['Address = '];
   const v6 = list.filter((a) => a.includes(':'));
   const v4 = list.filter((a) => !a.includes(':'));
+  if (!separate || list.length === 0) return [`Address = ${[...v4, ...v6].join(', ')}`];
   return [...v6, ...v4].map((a) => `Address = ${a}`);
 }
 
@@ -1117,24 +1134,8 @@ export function genAmneziaWGLink(input: GenAmneziaWGLinkInput): string {
   return `vpn://${toBase64Url(cfgText)}`;
 }
 
-// Plain-text AmneziaWG client config (.conf format). Mirrors
-// genWireguardConfig, plus the obfuscation lines every AmneziaWG client must
-// share with the server (see internal/amneziawg.writeObfuscation on the Go
-// side).
-export function genAmneziaWGConfig(input: GenAmneziaWGLinkInput): string {
-  const { settings, address, port, remark = '', peerIndex } = input;
-  const client = settings.clients[peerIndex];
-  if (!client) return '';
-  const server = settings.server;
-
-  const lines = [
-    '[Interface]',
-    `PrivateKey = ${client.privateKey ?? ''}`,
-    ...amneziaWGAddressLines(client.allowedIPs ?? []),
-  ];
-  const dns = [server.primaryDns, server.secondaryDns].filter((v) => !!v && v.trim() !== '');
-  if (dns.length > 0) lines.push(`DNS = ${dns.join(', ')}`);
-  lines.push(`MTU = ${effectiveMtu(server.mtu, server.s4)}`);
+function amneziaWGObfuscationLines(server: AmneziawgInboundSettings['server']): string[] {
+  const lines: string[] = [];
   lines.push(`Jc = ${server.jc}`, `Jmin = ${server.jmin}`, `Jmax = ${server.jmax}`);
   lines.push(`S1 = ${server.s1}`, `S2 = ${server.s2}`);
   if (server.s3) lines.push(`S3 = ${server.s3}`);
@@ -1160,6 +1161,29 @@ export function genAmneziaWGConfig(input: GenAmneziaWGLinkInput): string {
   }
   if (server.randomTrailers) lines.push('RandomTrailers = on');
   if (server.disableCookies) lines.push('DisableCookies = on');
+  return lines;
+}
+
+// Plain-text AmneziaWG client config (.conf format). Mirrors
+// genWireguardConfig, plus the obfuscation lines every AmneziaWG client must
+// share with the server (see internal/amneziawg.writeObfuscation on the Go
+// side).
+export function genAmneziaWGConfig(input: GenAmneziaWGLinkInput): string {
+  const { settings, address, port, remark = '', peerIndex } = input;
+  const client = settings.clients[peerIndex];
+  if (!client) return '';
+  const server = settings.server;
+
+  const lines = [
+    '[Interface]',
+    `PrivateKey = ${client.privateKey ?? ''}`,
+    ...amneziaWGAddressLines(client.allowedIPs ?? [], server.separateAddressLines),
+  ];
+  const dns = [server.primaryDns, server.secondaryDns].filter((v) => !!v && v.trim() !== '');
+  if (dns.length > 0) lines.push(`DNS = ${dns.join(', ')}`);
+  lines.push(`MTU = ${effectiveMtu(server.mtu, server.s4)}`);
+  const plain = isPlainWireguard(server);
+  if (!plain) lines.push(...amneziaWGObfuscationLines(server));
   // Peer field order follows wg-quick(8) and the panel's other two AmneziaWG
   // emitters (amneziaWGConfigText in Go, buildAmneziaWGClientConfig); all three
   // are independent implementations and must not drift apart.
@@ -1170,7 +1194,8 @@ export function genAmneziaWGConfig(input: GenAmneziaWGLinkInput): string {
   lines.push('AllowedIPs = 0.0.0.0/0, ::/0', `Endpoint = ${address}:${port}`);
   if (typeof client.keepAlive === 'string') {
     if (!AmneziaWGKeepAliveRangeSchema.safeParse(client.keepAlive).success) return '';
-    lines.push(`PersistentKeepalive = ${client.keepAlive}`);
+    const keepAlive = plain ? keepAliveRangeMinimum(client.keepAlive) : client.keepAlive;
+    lines.push(`PersistentKeepalive = ${keepAlive}`);
   } else if (typeof client.keepAlive === 'number' && client.keepAlive > 0) {
     lines.push(`PersistentKeepalive = ${client.keepAlive}`);
   }
@@ -1756,6 +1781,7 @@ function wireguardFanout(
         port: e.port,
         remark: tunnelPeerRemark(remark, e.remark, i, p),
         peerIndex: i,
+        finalmask: inbound.streamSettings?.finalmask,
       }),
     ),
   );

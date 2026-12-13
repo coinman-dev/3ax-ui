@@ -122,6 +122,10 @@ func defaultAmneziaWGServer() (*amneziawg.ServerSettings, error) {
 		H3:           obf.H3,
 		H4:           obf.H4,
 		I1:           obf.I1,
+		I2:           obf.I2,
+		I3:           obf.I3,
+		I4:           obf.I4,
+		I5:           obf.I5,
 
 		HeaderProtectionKey:    obf.HeaderProtectionKey,
 		ContentPaddingAddition: obf.ContentPaddingAddition,
@@ -376,7 +380,7 @@ func (s *InboundService) loadPortConflictContext(db *gorm.DB, nodeID *int) (port
 		ctx.onNode = true
 		q = q.Where("node_id = ?", *nodeID)
 	} else {
-		if webPort, err := (&SettingService{}).GetPort(); err == nil {
+		if webPort, err := (&SettingService{}).GetListenPort(); err == nil {
 			ctx.webPort = webPort
 		}
 		q = q.Where("node_id IS NULL")

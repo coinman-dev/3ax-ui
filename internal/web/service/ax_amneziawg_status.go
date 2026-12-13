@@ -13,7 +13,7 @@ import (
 )
 
 // 3AX-UI shows AmneziaWG's state and engine version on the dashboard, as 1.x did.
-type axAmneziawgStatus struct {
+type AxAmneziawgStatus struct {
 	Configured int    `json:"configured" example:"1"`
 	Running    int    `json:"running" example:"1"`
 	Version    string `json:"version" example:"3.1.20260812"`
@@ -37,15 +37,15 @@ func embeddedAmneziawgVersion() string {
 	return ""
 }
 
-func currentAmneziawgStatus() axAmneziawgStatus {
+func currentAmneziawgStatus() AxAmneziawgStatus {
 	var inbounds []model.Inbound
 	if err := database.GetDB().Select("id", "protocol", "settings").
 		Where("protocol = ? AND enable = ? AND node_id IS NULL", model.AmneziaWG, true).
 		Find(&inbounds).Error; err != nil {
 		logger.Warning("list amneziawg inbounds failed:", err)
-		return axAmneziawgStatus{}
+		return AxAmneziawgStatus{}
 	}
-	st := axAmneziawgStatus{Configured: len(inbounds)}
+	st := AxAmneziawgStatus{Configured: len(inbounds)}
 	if len(inbounds) == 0 {
 		return st
 	}

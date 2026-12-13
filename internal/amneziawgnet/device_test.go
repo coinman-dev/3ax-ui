@@ -584,6 +584,13 @@ func TestValidatedObfuscationAlwaysApplies(t *testing.T) {
 		// Separate cases: 1552+56 == 1608, so both maxima together trip the S1/S2 size rule.
 		{"S1 and S3 at the 1700-byte bound", func(o *amneziawg.Obfuscation31) { o.S1, o.S3 = 1552, 1636 }},
 		{"S2 at the 1700-byte bound", func(o *amneziawg.Obfuscation31) { o.S2 = 1608 }},
+		// The panel's 2.0 preset for clients without 3.x (#3): H ranges, I2-I5, no 3.x knobs.
+		{"AmneziaWG 2.0 set", func(o *amneziawg.Obfuscation31) {
+			o.S3, o.S4 = 8, 4
+			o.H1, o.H2, o.H3, o.H4 = "5-1005", "600000000-600001000", "1200000000-1200001000", "2000000000-2000001000"
+			o.I1, o.I2, o.I3 = "<r 64>", "<b 0xc30000000108><r 20>", "<b 0x000100002112a442><r 12>"
+			o.I4, o.I5 = "<b 0x16feff00000000000000><r 30>", "<t><r 40>"
+		}},
 		{"Amnezia Premium set", func(o *amneziawg.Obfuscation31) {
 			o.S1, o.S2, o.S3, o.S4 = 284, 659, 1045, 12
 			o.H1, o.H2, o.H3, o.H4 = "1", "2", "3", "4"

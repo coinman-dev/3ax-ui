@@ -54,9 +54,19 @@ func TestGenerateObfuscation31DefaultRanges(t *testing.T) {
 		if err != nil || n < 32 || n > 256 {
 			t.Fatalf("I1 = %q, embedded N must be an integer in [32,256]", o.I1)
 		}
-		for name, v := range map[string]string{"I2": o.I2, "I3": o.I3, "I4": o.I4, "I5": o.I5} {
-			if v != "" {
-				t.Fatalf("%s = %q, generated sets must leave I2-I5 empty", name, v)
+		for _, p := range []struct {
+			name, spec, header string
+			min, max           int
+		}{
+			{"I2", o.I2, "<b 0xc30000000108>", 12, 28},
+			{"I3", o.I3, "<b 0x000100002112a442>", 12, 28},
+			{"I4", o.I4, "<b 0x16feff00000000000000>", 16, 48},
+			{"I5", o.I5, "<t>", 16, 64},
+		} {
+			tail, ok := strings.CutPrefix(p.spec, p.header+"<r ")
+			n, err := strconv.Atoi(strings.TrimSuffix(tail, ">"))
+			if !ok || err != nil || n < p.min || n > p.max {
+				t.Fatalf("%s = %q, want %s<r N> with N in [%d,%d]", p.name, p.spec, p.header, p.min, p.max)
 			}
 		}
 		key, err := base64.StdEncoding.DecodeString(o.HeaderProtectionKey)

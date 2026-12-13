@@ -6,6 +6,7 @@ import { ReloadOutlined } from '@ant-design/icons';
 
 import { FormField } from '@/components/form/rhf';
 import { useAmneziawgKernelReadiness } from '@/api/queries/useAmneziawgKernelReadiness';
+import { AxAwg20Button, AxAwgPlainButton } from './AxAwgObfuscationButtons';
 import { AxAwgTrailerRiskAlert } from './AxAwgTrailerRiskAlert';
 
 interface AmneziawgFieldsProps {
@@ -105,10 +106,25 @@ export default function AmneziawgFields({
       >
         <Input placeholder="eth0" />
       </FormField>
-      <Form.Item label={t('pages.xray.amneziawg.obfuscation')}>
-        <Button icon={<ReloadOutlined aria-hidden />} onClick={regenInboundAwgObfuscation}>
-          {t('pages.xray.amneziawg.regenerateObfuscation')}
-        </Button>
+      <FormField
+        name={['settings', 'server', 'separateAddressLines']}
+        label={t('pages.xray.amneziawg.axSeparateAddressLines')}
+        extra={t('pages.xray.amneziawg.axSeparateAddressLinesHint')}
+        valueProp="checked"
+      >
+        <Switch />
+      </FormField>
+      <Form.Item
+        label={t('pages.xray.amneziawg.obfuscation')}
+        extra={t('pages.xray.amneziawg.axAwg20Hint')}
+      >
+        <Space wrap>
+          <Button icon={<ReloadOutlined aria-hidden />} onClick={regenInboundAwgObfuscation}>
+            {t('pages.xray.amneziawg.regenerateObfuscation')}
+          </Button>
+          <AxAwg20Button />
+          <AxAwgPlainButton />
+        </Space>
       </Form.Item>
       <AxAwgTrailerRiskAlert />
       <FormField name={['settings', 'server', 'jc']} label={t('pages.xray.amneziawg.jc')}>

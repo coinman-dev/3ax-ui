@@ -2,6 +2,7 @@ import type { HostEndpoint } from '@/lib/hosts/host-link';
 import { formatInboundLabel } from '@/lib/inbounds/label';
 import { amneziaWGAddressLines, preferPublicHost, resolveShareHost } from '@/lib/xray/inbound-link';
 import { effectiveMtu } from '@/lib/xray/amneziawg-obfuscation';
+import { isPlainWireguard, keepAliveRangeMinimum } from '@/lib/xray/ax-awg-plain';
 import { joinConfLines } from '@/lib/xray/conf-lines';
 import { AmneziaWGKeepAliveRangeSchema } from '@/schemas/primitives/keepalive';
 import type { ClientRecord, InboundOption } from '@/hooks/useClients';
@@ -37,39 +38,8 @@ function hLine(key: string, value: string | undefined, fallback: string): string
   return `${key} = ${value && value.trim() !== '' ? value : fallback}`;
 }
 
-// addressOverride carries this inbound's own AllowedIPs (ClientHydrateSchema's
-// tunnelAllowedIPs). ClientRecord.allowedIPs is a single shared column, so for
-// an identity attached to both WireGuard and AmneziaWG it holds the WireGuard
-// address — writing that into the AmneziaWG .conf yields an unroutable peer.
-export function buildAmneziaWGClientConfig(
-  client: ClientRecord,
-  inbound: InboundOption | undefined,
-  host = window.location.hostname,
-  publicHost = '',
-  addressOverride = '',
-  hostEndpoint?: HostEndpoint,
-): string {
-  const server = inbound?.awgServer;
-  const endpointHost =
-    hostEndpoint?.dest ||
-    resolveShareHost(inbound ?? {}, inbound?.nodeAddress ?? '', preferPublicHost(host, publicHost));
-  const address = addressOverride || client.allowedIPs || '10.8.1.2/32';
-  const endpoint = `${endpointHost}:${hostEndpoint?.port || inbound?.port || ''}`;
-  const inboundName = inbound ? formatInboundLabel(inbound.tag, inbound.remark) : '';
-  const remark = [inboundName, hostEndpoint?.remark, client.email, client.comment]
-    .filter(Boolean)
-    .join(' - ');
-
-  const privateKey = client.privateKey || client.password || '';
-  const dnsParts = [server?.primaryDns, server?.secondaryDns].filter((v) => !!v && v.trim() !== '');
-  const lines = [
-    '[Interface]',
-    `PrivateKey = ${privateKey}`,
-    ...amneziaWGAddressLines(address.split(',')),
-  ];
-  if (dnsParts.length > 0) lines.push(`DNS = ${dnsParts.join(', ')}`);
-  lines.push(`MTU = ${effectiveMtu(server?.mtu, server?.s4)}`);
-
+function obfuscationLines(server: InboundOption['awgServer']): string[] {
+  const lines: string[] = [];
   // AmneziaWG obfuscation parameters — must match the server's values.
   lines.push(`Jc = ${server?.jc ?? 5}`);
   lines.push(`Jmin = ${server?.jmin ?? 10}`);
@@ -101,6 +71,44 @@ export function buildAmneziaWGClientConfig(
   }
   if (server?.randomTrailers) lines.push('RandomTrailers = on');
   if (server?.disableCookies) lines.push('DisableCookies = on');
+  return lines;
+}
+
+// addressOverride carries this inbound's own AllowedIPs (ClientHydrateSchema's
+// tunnelAllowedIPs). ClientRecord.allowedIPs is a single shared column, so for
+// an identity attached to both WireGuard and AmneziaWG it holds the WireGuard
+// address — writing that into the AmneziaWG .conf yields an unroutable peer.
+export function buildAmneziaWGClientConfig(
+  client: ClientRecord,
+  inbound: InboundOption | undefined,
+  host = window.location.hostname,
+  publicHost = '',
+  addressOverride = '',
+  hostEndpoint?: HostEndpoint,
+): string {
+  const server = inbound?.awgServer;
+  const endpointHost =
+    hostEndpoint?.dest ||
+    resolveShareHost(inbound ?? {}, inbound?.nodeAddress ?? '', preferPublicHost(host, publicHost));
+  const address = addressOverride || client.allowedIPs || '10.8.1.2/32';
+  const endpoint = `${endpointHost}:${hostEndpoint?.port || inbound?.port || ''}`;
+  const inboundName = inbound ? formatInboundLabel(inbound.tag, inbound.remark) : '';
+  const remark = [inboundName, hostEndpoint?.remark, client.email, client.comment]
+    .filter(Boolean)
+    .join(' - ');
+
+  const privateKey = client.privateKey || client.password || '';
+  const dnsParts = [server?.primaryDns, server?.secondaryDns].filter((v) => !!v && v.trim() !== '');
+  const lines = [
+    '[Interface]',
+    `PrivateKey = ${privateKey}`,
+    ...amneziaWGAddressLines(address.split(','), server?.separateAddressLines),
+  ];
+  if (dnsParts.length > 0) lines.push(`DNS = ${dnsParts.join(', ')}`);
+  lines.push(`MTU = ${effectiveMtu(server?.mtu, server?.s4)}`);
+
+  const plain = isPlainWireguard(server);
+  if (!plain) lines.push(...obfuscationLines(server));
 
   lines.push('');
   if (remark) lines.push(`# ${remark}`);
@@ -109,7 +117,8 @@ export function buildAmneziaWGClientConfig(
   lines.push('AllowedIPs = 0.0.0.0/0, ::/0', `Endpoint = ${endpoint}`);
   if (typeof client.keepAlive === 'string') {
     if (!AmneziaWGKeepAliveRangeSchema.safeParse(client.keepAlive).success) return '';
-    lines.push(`PersistentKeepalive = ${client.keepAlive}`);
+    const keepAlive = plain ? keepAliveRangeMinimum(client.keepAlive) : client.keepAlive;
+    lines.push(`PersistentKeepalive = ${keepAlive}`);
   } else if (client.keepAlive && client.keepAlive > 0) {
     lines.push(`PersistentKeepalive = ${client.keepAlive}`);
   }

@@ -8,7 +8,7 @@ import (
 
 // axUpstreamBase is the upstream release each 3AX-UI major line is built on.
 // Raise it on every upstream merge that a 3AX-UI release ships.
-const axUpstreamBase = "3.11.0"
+const axUpstreamBase = "3.12.0"
 
 // upstreamComparableVersion maps a 3AX-UI 2.x version onto the upstream release
 // it carries, so upstream-numbered feature gates judge it correctly.

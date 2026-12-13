@@ -55,8 +55,16 @@ describe('generateAwgObfuscation', () => {
       }
 
       expect(o.i1).toMatch(/^<r \d+>$/);
-      expect(o.i2).toBe('');
-      expect(o.i5).toBe('');
+      const packets: Array<[string, string, number, number]> = [
+        [o.i2, '<b 0xc30000000108>', 12, 28],
+        [o.i3, '<b 0x000100002112a442>', 12, 28],
+        [o.i4, '<b 0x16feff00000000000000>', 16, 48],
+        [o.i5, '<t>', 16, 64],
+      ];
+      for (const [spec, header, min, max] of packets) {
+        expect(spec.startsWith(`${header}<r `) && spec.endsWith('>'), spec).toBe(true);
+        expectIntWithin(spec.slice(header.length + 3, -1), min, max);
+      }
 
       const key = atob(o.headerProtectionKey);
       expect(key.length, 'headerProtectionKey must decode to 32 bytes').toBe(32);

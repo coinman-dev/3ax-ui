@@ -66,5 +66,8 @@ export const WireguardInboundSettingsSchema = z.object({
   // fall back to 10.0.0.0/24 server-side).
   subnetIp: z.string().default(''),
   subnetCidr: optionalClearedInt(z.number().int().min(1).max(32)),
+  // Panel-only, like subnetIp: the subnet new clients get their IPv6 address from.
+  ipv6Enabled: z.boolean().default(false),
+  ipv6Subnet: z.string().default(''),
 });
 export type WireguardInboundSettings = z.infer<typeof WireguardInboundSettingsSchema>;

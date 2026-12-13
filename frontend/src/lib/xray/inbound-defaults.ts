@@ -311,6 +311,8 @@ export function createDefaultWireguardInboundSettings(
     noKernelTun: seed.noKernelTun ?? false,
     subnetIp: seed.subnetIp ?? '10.0.0.0',
     subnetCidr: seed.subnetCidr ?? 24,
+    ipv6Enabled: false,
+    ipv6Subnet: '',
   };
 }
 

@@ -94,6 +94,21 @@ func TestCheckForwardedPortsConflict_CollidesWithPanelPort(t *testing.T) {
 	}
 }
 
+// With XUI_PORT set the panel listens there, not on the stored webPort, so a
+// forward on that port could never bind.
+func TestCheckForwardedPortsConflict_CollidesWithXUIPort(t *testing.T) {
+	setupConflictDB(t)
+	t.Setenv("XUI_PORT", "8443")
+	svc := &InboundService{}
+	ctx, err := svc.loadPortConflictContext(database.GetDB(), nil)
+	if err != nil {
+		t.Fatalf("loadPortConflictContext: %v", err)
+	}
+	if hit := svc.checkForwardedPortsConflict(ctx, "8443"); !strings.Contains(hit, "panel") {
+		t.Fatalf("expected a collision naming the port XUI_PORT makes the panel listen on, got %q", hit)
+	}
+}
+
 func TestCheckForwardedPortsConflict_CollidesWithEnabledInboundPort(t *testing.T) {
 	setupConflictDB(t)
 	seedInboundConflict(t, "vless-8080", "0.0.0.0", 8080, model.VLESS, `{"network":"tcp"}`, `{}`)
@@ -195,6 +210,12 @@ func TestNormalizeAmneziaWGSettings_GeneratesFull31Set(t *testing.T) {
 	}
 	srv := parsed.Server
 
+	for i, v := range []string{srv.I1, srv.I2, srv.I3, srv.I4, srv.I5} {
+		if v == "" {
+			t.Errorf("i%d is empty, every signature packet must be generated", i+1)
+		}
+	}
+
 	key, err := base64.StdEncoding.DecodeString(srv.HeaderProtectionKey)
 	if err != nil || len(key) != 32 {
 		t.Fatalf("headerProtectionKey = %q, must be base64 of 32 bytes (err=%v)", srv.HeaderProtectionKey, err)
@@ -214,9 +235,6 @@ func TestNormalizeAmneziaWGSettings_GeneratesFull31Set(t *testing.T) {
 	}
 	if !srv.RandomTrailers || !srv.DisableCookies {
 		t.Errorf("fresh server block defaults RandomTrailers/DisableCookies on, got %v/%v", srv.RandomTrailers, srv.DisableCookies)
-	}
-	if srv.I2 != "" || srv.I3 != "" || srv.I4 != "" || srv.I5 != "" {
-		t.Errorf("generated sets must leave I2-I5 empty, got %q/%q/%q/%q", srv.I2, srv.I3, srv.I4, srv.I5)
 	}
 }
 

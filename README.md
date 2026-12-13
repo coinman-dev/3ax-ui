@@ -35,7 +35,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/coinman-dev/3ax-ui/main/instal
 
 ## Why this panel?
 
-**3AX-UI 2.x is built on 3x-ui 3.11.0.** Everything the original has is here: VLESS, VMess, Trojan, Shadowsocks, AmneziaWG 3.1, MTProto, TUIC, clients shared between inbounds, nodes, hosts, subscriptions, PostgreSQL, the Telegram and Discord bots. Earlier 1.x releases had their own AmneziaWG, WireGuard and MTProto; 2.x uses the upstream implementations and adds what they lack:
+**3AX-UI 2.x is built on 3x-ui 3.12.0.** Everything the original has is here: VLESS, VMess, Trojan, Shadowsocks, AmneziaWG 3.1, MTProto, TUIC, clients shared between inbounds, nodes, hosts, subscriptions, PostgreSQL, the Telegram and Discord bots. Earlier 1.x releases had their own AmneziaWG, WireGuard and MTProto; 2.x uses the upstream implementations and adds what they lack:
 
 - an **nginx front-end on port 443** with a cover website;
 - **public IPv6, port forwarding and Xray routing for kernel-mode AmneziaWG**;
@@ -83,6 +83,10 @@ Needs nginx with the `stream` module — the panel checks and says so — and a 
 - **routing through Xray** (TPROXY), so routing rules apply to the tunnel; the rules are restored if the system drops them.
 
 The panel warns when an obfuscation set loses packets: `RandomTrailers` with wide `H1`–`H4` ranges drops large packets, and one button switches to safe values.
+
+**Plain WireGuard with a public IPv6 address.** The **Turn off (plain WireGuard)** button in the inbound form clears every obfuscation parameter: the inbound then speaks ordinary WireGuard and its configs open in the official apps. This replaces the native WireGuard of 1.x. **Generate for AmneziaWG 2.0** makes a set without 3.x parameters for devices that support only 2.0, such as some routers. The **WireGuard** protocol itself runs inside Xray: it can give clients an IPv6 address too, but they go out through the server's own one.
+
+**Client addresses in the config.** A client with IPv4 and IPv6 gets both on one line, `Address = IPv4, IPv6`, as phones, routers and most apps expect. The AmneziaVPN app on Linux and macOS cannot read such a line: for it, turn on **Separate Address lines** in the inbound, and it will connect over IPv4 only.
 
 Kernel mode needs the `amneziawg` kernel module, `amneziawg-tools` and `nftables` on the server. Without them the built-in stack works, and the panel lists what is missing.
 
@@ -193,6 +197,7 @@ Back up the server first (a VPS snapshot, or at least `/etc/x-ui/x-ui.db`), then
 |----------|--------|-----------|
 | AmneziaWG | AmneziaVPN — [amnezia.org](https://amnezia.org) | Android, iOS, Windows, macOS, Linux |
 | AmneziaWG without obfuscation | Official WireGuard | All platforms |
+| WireGuard (Xray) | Official WireGuard | All platforms |
 | MTProto | Telegram (built-in proxy support) | All platforms |
 
 > Standard WireGuard clients do not support obfuscation parameters.
@@ -204,6 +209,31 @@ Back up the server first (a VPS snapshot, or at least `/etc/x-ui/x-ui.db`), then
 - **Architecture:** tested on amd64. Builds for arm64, armv7, armv6, armv5, 386, s390x and Windows are published but not tested
 
 > **Secure Boot:** the AmneziaWG DKMS module may fail to load with Secure Boot on.
+
+## FAQ
+
+**Where is the native WireGuard from 1.x?**
+Removed in 2.0. The **WireGuard** protocol in 2.x is the one from the original 3x-ui: it runs inside Xray and has no kernel mode. For native WireGuard, create an **AmneziaWG** inbound, turn on **Kernel mode** and press **Turn off (plain WireGuard)**: the official WireGuard apps import its configs, and clients can get public IPv6 addresses.
+
+**My own DNS server (Technitium, Pi-hole, AdGuard Home) does not answer clients.**
+With **WireGuard** and with **AmneziaWG without kernel mode**, client traffic goes through Xray, so DNS queries reach your DNS server from the server's own IPv4 and IPv6 addresses, not from the client's. Allow those addresses in the DNS server's access list. A DNS server on a private address (for example in your LAN) is also blocked by Xray by default, in two places: the routing rule that sends `geoip:private` to `blocked`, and the `finalRules` of the `direct` outbound. Allow its address in both.
+
+**A client gets no IPv6 although the inbound has IPv6 turned on.**
+- Download the config again: before 2.0.1 a client with IPv4 and IPv6 got two `Address` lines, and most apps kept only IPv4.
+- **Separate Address lines** in the inbound is only for the AmneziaVPN app on Linux and macOS. With it, other apps also get IPv4 only.
+- For a public IPv6 address per client in kernel mode the provider must route the prefix to your server, see [If IPv6 doesn't work](#if-ipv6-doesnt-work-provider-side-limitations).
+
+**My router supports only AmneziaWG 2.0 (some GL.iNet models).**
+Create a separate AmneziaWG inbound for it and press **Generate for AmneziaWG 2.0**. The obfuscation set applies to the whole inbound, so keep your other devices on a 3.x inbound.
+
+**`ip -6 route` shows only client addresses on `xui-awgN`, without the whole subnet.**
+That is intended. The subnet is also on the server's network interface, and a second route to it through the tunnel would send replies to clients the wrong way. The tunnel routes only its clients' addresses, as `awg-quick` did in 1.x.
+
+**The log shows `can't initialize iptables table 'filter'` (Fedora and other distributions without legacy iptables).**
+The panel sets up NAT with nftables. The iptables rules only open forwarding on servers whose firewall blocks it. If clients pass traffic, ignore the message; if they do not, allow forwarding for the `xui-awg*` interfaces in your firewall.
+
+**Right after a panel restart the log shows `connection refused` to `127.0.0.1:<port>` for AmneziaWG without kernel mode.**
+In this mode AmneziaWG hands client traffic to Xray through a local port. For a few seconds after a restart Xray is not running yet, and connections made in that time fail. Once Xray has started the message stops.
 
 ## Based on
 
