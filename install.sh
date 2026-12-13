@@ -50,23 +50,6 @@ else
 fi
 export NONINTERACTIVE
 
-# 3AX-UI debug / diagnostic mode: the panel listens on 127.0.0.1 over plain HTTP
-# (reach it through an SSH tunnel), so no certificate or public URL is needed.
-# XUI_DEBUG_MODE=1 selects it without asking, XUI_DEBUG_PORT sets the port.
-XUI_DEBUG_INSTALL=0
-if [[ "${XUI_DEBUG_MODE:-}" == "1" ]]; then
-    XUI_DEBUG_INSTALL=1
-elif [[ "$NONINTERACTIVE" != "1" && -z "${XUI_DEBUG_MODE:-}" ]]; then
-    read -rp "Install the panel in debug / diagnostic mode (localhost only, plain HTTP, default port 8080)? [y/N]: " debug_answer
-    [[ "${debug_answer,,}" == "y" || "${debug_answer,,}" == "yes" ]] && XUI_DEBUG_INSTALL=1
-fi
-if [[ "$XUI_DEBUG_INSTALL" == "1" ]]; then
-    NONINTERACTIVE=1
-    export XUI_SSL_MODE=none
-    export XUI_PANEL_PORT="${XUI_DEBUG_PORT:-${XUI_PANEL_PORT:-8080}}"
-    echo -e "${yellow}Debug mode: the panel will listen on 127.0.0.1:${XUI_PANEL_PORT} over HTTP.${plain}"
-fi
-
 # 3AX-UI: run from a cloned checkout, install.sh builds the panel from that
 # source (scripts/build-local.sh) instead of downloading a release.
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2> /dev/null && pwd)" || script_dir=""
@@ -77,6 +60,59 @@ is_local_source_install() {
         [[ -e "${script_dir}/${f}" ]] || return 1
     done
 }
+
+confirm_update_of_installed_panel() {
+    local current answer
+    current=$("${xui_folder}/x-ui" -v 2> /dev/null | tr -d '[:space:]')
+    echo -e "${yellow}3AX-UI ${current:+${current} }is already installed in ${xui_folder}.${plain}"
+    if ! read -rp "Update it, keeping its settings and clients? (n reinstalls it) [Y/n]: " answer; then
+        echo -e "\n${red}No answer; nothing was changed.${plain}"
+        exit 1
+    fi
+    answer=$(tr -d '[:space:]' <<< "${answer,,}")
+    [[ -z "$answer" || "$answer" == "y" || "$answer" == "yes" ]]
+}
+
+# Same update.sh as `x-ui update`; the installer's tag argument carries over.
+run_update_script() {
+    local tag="${XUI_UPDATE_TAG:-}"
+    case "${1:-}" in
+        "") ;;
+        --beta | beta) tag=beta ;;
+        *) tag="$1" ;;
+    esac
+    if is_local_source_install; then
+        XUI_UPDATE_TAG="$tag" bash "${script_dir}/update.sh"
+    else
+        XUI_UPDATE_TAG="$tag" bash <(curl -Ls https://raw.githubusercontent.com/coinman-dev/3ax-ui/main/update.sh)
+    fi
+}
+
+# 3AX-UI: over an installed panel (1.x too) the installer offers update.sh, and
+# debug mode (localhost, plain HTTP, XUI_DEBUG_PORT) is asked only on a fresh one.
+choose_install_mode() {
+    XUI_DEBUG_INSTALL=0
+    if [[ "${XUI_DEBUG_MODE:-}" == "1" ]]; then
+        XUI_DEBUG_INSTALL=1
+    elif [[ "$NONINTERACTIVE" != "1" && -x "${xui_folder}/x-ui" ]]; then
+        confirm_update_of_installed_panel || return 0
+        run_update_script "$@"
+        exit
+    elif [[ "$NONINTERACTIVE" != "1" && -z "${XUI_DEBUG_MODE:-}" ]]; then
+        local debug_answer
+        read -rp "Install the panel in debug / diagnostic mode (localhost only, plain HTTP, default port 8080)? [y/N]: " debug_answer
+        [[ "${debug_answer,,}" == "y" || "${debug_answer,,}" == "yes" ]] && XUI_DEBUG_INSTALL=1
+    fi
+    return 0
+}
+
+choose_install_mode "$@"
+if [[ "$XUI_DEBUG_INSTALL" == "1" ]]; then
+    NONINTERACTIVE=1
+    export XUI_SSL_MODE=none
+    export XUI_PANEL_PORT="${XUI_DEBUG_PORT:-${XUI_PANEL_PORT:-8080}}"
+    echo -e "${yellow}Debug mode: the panel will listen on 127.0.0.1:${XUI_PANEL_PORT} over HTTP.${plain}"
+fi
 
 # 3AX-UI beta channel: the highest version among all published releases,
 # pre-releases included; "~" makes 2.0.0-beta.2 sort below 2.0.0.
